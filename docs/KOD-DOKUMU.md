@@ -3,7 +3,20 @@
 Her commit'te hangi dosyaların değiştiği. En yeni üstte. Bu dosya `scripts/kod-dokumu.sh` ile otomatik üretilir; elle düzenlemeyin.
 Özet açıklamalar için [GUNCELLEMELER.md](GUNCELLEMELER.md).
 
-Toplam commit: 14 · Son güncelleme: 26.11.2026 17:17
+Toplam commit: 16 · Son güncelleme: 26.11.2026 17:31
+
+## 26.11.2026 17:31 · `6e6590f` · Alan adı araştırması (docs/alan-adi.md)
+
+| Dosya | + | − |
+|---|---:|---:|
+| `docs/GUNCELLEMELER.md` | 6 | 0 |
+| `docs/alan-adi.md` | 115 | 0 |
+
+## 26.11.2026 17:17 · `48c9c73` · Kod dökümü güncellendi
+
+| Dosya | + | − |
+|---|---:|---:|
+| `docs/KOD-DOKUMU.md` | 48 | 1 |
 
 ## 26.11.2026 17:17 · `9f91998` · iOS hazırlıkları: app.askida yapılandırması, ikon, eas.json, iOS ödeme dili, hesap silme, mağaza dokümanları ve TestFlight kontrol listesi
 
