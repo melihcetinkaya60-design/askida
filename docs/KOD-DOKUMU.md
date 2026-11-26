@@ -1,0 +1,231 @@
+# Kod dökümü
+
+Her commit'te hangi dosyaların değiştiği. En yeni üstte. Bu dosya `scripts/kod-dokumu.sh` ile otomatik üretilir; elle düzenlemeyin.
+Özet açıklamalar için [GUNCELLEMELER.md](GUNCELLEMELER.md).
+
+Toplam commit: 10 · Son güncelleme: 26.11.2026 16:57
+
+## 26.11.2026 16:57 · `f504975` · Dokümanlar: rakip analizi, kod dökümü betiği
+
+| Dosya | + | − |
+|---|---:|---:|
+| `docs/GUNCELLEMELER.md` | 5 | 0 |
+| `docs/rakip-analizi.md` | 71 | 0 |
+| `scripts/kod-dokumu.sh` | 28 | 0 |
+
+## 26.11.2026 16:52 · `ea87026` · Güncelleme günlüğü (docs/GUNCELLEMELER.md) ve şeffaflık/takip özellik tasarımı
+
+| Dosya | + | − |
+|---|---:|---:|
+| `docs/GUNCELLEMELER.md` | 40 | 0 |
+| `docs/ozellikler/seffaflik-ve-takip-spec.md` | 60 | 0 |
+
+## 26.11.2026 16:44 · `48060a3` · Yol haritası: web oturumunu httpOnly çereze taşı
+
+| Dosya | + | − |
+|---|---:|---:|
+| `docs/yol-haritasi.md` | 1 | 0 |
+
+## 26.11.2026 16:43 · `7ebc3b6` · Web giriş ve kayıt: e-posta, SMS kodu, Apple/Google (geliştirme modu), işletme girişi ve kaydı, Hesabım; panel ortak girişe geçti
+
+| Dosya | + | − |
+|---|---:|---:|
+| `apps/web/src/app/giris/isletme-kayit/page.tsx` | 153 | 0 |
+| `apps/web/src/app/giris/isletme/page.tsx` | 52 | 0 |
+| `apps/web/src/app/giris/kullanici/SocialButtons.tsx` | 98 | 0 |
+| `apps/web/src/app/giris/kullanici/page.tsx` | 187 | 0 |
+| `apps/web/src/app/giris/page.tsx` | 26 | 0 |
+| `apps/web/src/app/hesabim/page.tsx` | 96 | 0 |
+| `apps/web/src/app/layout.tsx` | 5 | 4 |
+| `apps/web/src/app/panel/page.tsx` | 23 | 36 |
+| `apps/web/src/app/q/[slug]/DonateForm.tsx` | 3 | 0 |
+| `apps/web/src/components/HeaderNav.tsx` | 23 | 0 |
+| `apps/web/src/components/Providers.tsx` | 7 | 0 |
+| `apps/web/src/lib/auth.tsx` | 106 | 0 |
+| `apps/web/src/lib/authUi.ts` | 58 | 0 |
+| `apps/web/src/lib/useAuthFlow.ts` | 33 | 0 |
+
+## 26.11.2026 16:39 · `8a502a7` · Yol haritası: giriş sağlayıcıları ve SMS hız sınırı
+
+| Dosya | + | − |
+|---|---:|---:|
+| `docs/yol-haritasi.md` | 3 | 1 |
+
+## 26.11.2026 16:39 · `554bb29` · Giriş ve kayıt: e-posta, telefon (SMS kodu), Apple ve Google (geliştirme modu), işletme kaydı; mobil ekranlar
+
+| Dosya | + | − |
+|---|---:|---:|
+| `apps/api/.env.example` | 3 | 0 |
+| `apps/api/prisma/migrations/20261126140000_auth_methods/migration.sql` | 32 | 0 |
+| `apps/api/prisma/schema.prisma` | 19 | 2 |
+| `apps/api/src/env.ts` | 8 | 0 |
+| `apps/api/src/routes/auth.ts` | 264 | 13 |
+| `apps/api/src/routes/business-panel.ts` | 1 | 1 |
+| `apps/api/src/server.ts` | 9 | 1 |
+| `apps/api/src/sms/provider.ts` | 10 | 0 |
+| `apps/mobile/app.json` | 2 | 1 |
+| `apps/mobile/package.json` | 2 | 0 |
+| `apps/mobile/src/app/_layout.tsx` | 8 | 0 |
+| `apps/mobile/src/app/giris/index.tsx` | 41 | 0 |
+| `apps/mobile/src/app/giris/isletme-kayit.tsx` | 152 | 0 |
+| `apps/mobile/src/app/giris/isletme.tsx` | 45 | 0 |
+| `apps/mobile/src/app/giris/kullanici.tsx` | 292 | 0 |
+| `apps/mobile/src/app/hesabim.tsx` | 108 | 0 |
+| `apps/mobile/src/app/index.tsx` | 15 | 3 |
+| `apps/mobile/src/app/nokta/[id].tsx` | 3 | 2 |
+| `apps/mobile/src/components/form.tsx` | 172 | 0 |
+| `apps/mobile/src/lib/api.ts` | 14 | 3 |
+| `apps/mobile/src/lib/auth.tsx` | 93 | 0 |
+| `apps/mobile/src/lib/forms.ts` | 29 | 0 |
+| `packages/shared/src/index.ts` | 109 | 0 |
+| `pnpm-lock.yaml` | (bağımlılık kilidi) | |
+
+## 26.11.2026 16:03 · `21e04fa` · Harita görünümü (web Leaflet/OSM, mobil react-native-maps), mobilde QR okutma, panelde QR sticker
+
+| Dosya | + | − |
+|---|---:|---:|
+| `apps/mobile/app.json` | 7 | 0 |
+| `apps/mobile/package.json` | 2 | 0 |
+| `apps/mobile/src/app/_layout.tsx` | 1 | 0 |
+| `apps/mobile/src/app/index.tsx` | 68 | 10 |
+| `apps/mobile/src/app/tara.tsx` | 86 | 0 |
+| `apps/mobile/src/lib/api.ts` | 2 | 0 |
+| `apps/web/package.json` | 11 | 6 |
+| `apps/web/src/app/noktalar/page.tsx` | 16 | 6 |
+| `apps/web/src/app/panel/page.tsx` | 24 | 1 |
+| `apps/web/src/components/BusinessMap.tsx` | 40 | 0 |
+| `apps/web/src/components/BusinessMapLoader.tsx` | 8 | 0 |
+| `pnpm-lock.yaml` | (bağımlılık kilidi) | |
+
+## 26.11.2026 15:55 · `448b7d9` · Mobil Yakınımda ekranı (konum, mesafe, kategori filtresi, askıdaki ürünler), dokümanlar
+
+| Dosya | + | − |
+|---|---:|---:|
+| `.vscode/settings.json` | 5 | 1 |
+| `README.md` | 30 | 1 |
+| `apps/mobile/app.json` | 7 | 0 |
+| `apps/mobile/package.json` | 1 | 0 |
+| `apps/mobile/src/app/index.tsx` | 120 | 18 |
+| `apps/mobile/src/app/nokta/[id].tsx` | 22 | 4 |
+| `apps/mobile/src/lib/api.ts` | 13 | 2 |
+| `docs/proje-ozeti.md` | 9 | 0 |
+| `docs/yol-haritasi.md` | 16 | 1 |
+| `pnpm-lock.yaml` | (bağımlılık kilidi) | |
+
+## 26.11.2026 15:45 · `3ed1653` · Askıya ekle: işletme ürün ilanları (API, web paneli), Node 22, mobil .env
+
+| Dosya | + | − |
+|---|---:|---:|
+| `apps/api/prisma/migrations/20261126124316_listings/migration.sql` | 32 | 0 |
+| `apps/api/prisma/schema.prisma` | 30 | 0 |
+| `apps/api/prisma/seed.ts` | 9 | 0 |
+| `apps/api/src/routes/business-panel.ts` | 51 | 8 |
+| `apps/api/src/routes/businesses.ts` | 33 | 7 |
+| `apps/mobile/.env.example` | 1 | 0 |
+| `apps/web/src/app/panel/page.tsx` | 94 | 6 |
+| `apps/web/src/app/q/[slug]/page.tsx` | 16 | 2 |
+| `apps/web/src/components/BusinessCard.tsx` | 16 | 3 |
+| `packages/shared/src/index.ts` | 36 | 0 |
+
+## 26.11.2026 15:17 · `c6fb1ff` · Askıda monorepo başlangıç yapısı: API, web, mobil, ortak paket
+
+| Dosya | + | − |
+|---|---:|---:|
+| `.gitignore` | 10 | 0 |
+| `.npmrc` | 2 | 0 |
+| `.nvmrc` | 1 | 0 |
+| `.vscode/extensions.json` | 8 | 0 |
+| `.vscode/settings.json` | 5 | 0 |
+| `README.md` | 70 | 0 |
+| `apps/api/.env.example` | 8 | 0 |
+| `apps/api/package.json` | 30 | 0 |
+| `apps/api/prisma/migrations/20261126121240_init/migration.sql` | 142 | 0 |
+| `apps/api/prisma/migrations/migration_lock.toml` | 3 | 0 |
+| `apps/api/prisma/schema.prisma` | 119 | 0 |
+| `apps/api/prisma/seed.ts` | 46 | 0 |
+| `apps/api/src/auth.ts` | 46 | 0 |
+| `apps/api/src/db.ts` | 2 | 0 |
+| `apps/api/src/env.ts` | 18 | 0 |
+| `apps/api/src/lib/geo.ts` | 15 | 0 |
+| `apps/api/src/lib/password.ts` | 18 | 0 |
+| `apps/api/src/lib/tc.ts` | 12 | 0 |
+| `apps/api/src/payments/provider.ts` | 20 | 0 |
+| `apps/api/src/routes/auth.ts` | 43 | 0 |
+| `apps/api/src/routes/business-panel.ts` | 113 | 0 |
+| `apps/api/src/routes/businesses.ts` | 62 | 0 |
+| `apps/api/src/routes/donations.ts` | 88 | 0 |
+| `apps/api/src/server.ts` | 51 | 0 |
+| `apps/api/tsconfig.json` | 13 | 0 |
+| `apps/mobile/.claude/settings.json` | 5 | 0 |
+| `apps/mobile/.gitignore` | 43 | 0 |
+| `apps/mobile/.vscode/extensions.json` | 1 | 0 |
+| `apps/mobile/.vscode/settings.json` | 7 | 0 |
+| `apps/mobile/AGENTS.md` | 41 | 0 |
+| `apps/mobile/CLAUDE.md` | 1 | 0 |
+| `apps/mobile/LICENSE` | 21 | 0 |
+| `apps/mobile/README.md` | 12 | 0 |
+| `apps/mobile/app.json` | 42 | 0 |
+| `apps/mobile/assets/expo.icon/Assets/expo-symbol 2.svg` | 3 | 0 |
+| `apps/mobile/assets/expo.icon/Assets/grid.png` | bin | bin |
+| `apps/mobile/assets/expo.icon/icon.json` | 40 | 0 |
+| `apps/mobile/assets/images/android-icon-background.png` | bin | bin |
+| `apps/mobile/assets/images/android-icon-foreground.png` | bin | bin |
+| `apps/mobile/assets/images/android-icon-monochrome.png` | bin | bin |
+| `apps/mobile/assets/images/expo-badge-white.png` | bin | bin |
+| `apps/mobile/assets/images/expo-badge.png` | bin | bin |
+| `apps/mobile/assets/images/expo-logo.png` | bin | bin |
+| `apps/mobile/assets/images/favicon.png` | bin | bin |
+| `apps/mobile/assets/images/icon.png` | bin | bin |
+| `apps/mobile/assets/images/logo-glow.png` | bin | bin |
+| `apps/mobile/assets/images/react-logo.png` | bin | bin |
+| `apps/mobile/assets/images/react-logo@2x.png` | bin | bin |
+| `apps/mobile/assets/images/react-logo@3x.png` | bin | bin |
+| `apps/mobile/assets/images/splash-icon.png` | bin | bin |
+| `apps/mobile/assets/images/tabIcons/explore.png` | bin | bin |
+| `apps/mobile/assets/images/tabIcons/explore@2x.png` | bin | bin |
+| `apps/mobile/assets/images/tabIcons/explore@3x.png` | bin | bin |
+| `apps/mobile/assets/images/tabIcons/home.png` | bin | bin |
+| `apps/mobile/assets/images/tabIcons/home@2x.png` | bin | bin |
+| `apps/mobile/assets/images/tabIcons/home@3x.png` | bin | bin |
+| `apps/mobile/assets/images/tutorial-web.png` | bin | bin |
+| `apps/mobile/eslint.config.js` | 10 | 0 |
+| `apps/mobile/package.json` | 45 | 0 |
+| `apps/mobile/src/app/_layout.tsx` | 17 | 0 |
+| `apps/mobile/src/app/explore.tsx` | 33 | 0 |
+| `apps/mobile/src/app/index.tsx` | 75 | 0 |
+| `apps/mobile/src/app/nokta/[id].tsx` | 88 | 0 |
+| `apps/mobile/src/constants/theme.ts` | 73 | 0 |
+| `apps/mobile/src/lib/api.ts` | 28 | 0 |
+| `apps/mobile/tsconfig.json` | 20 | 0 |
+| `apps/web/.gitignore` | 41 | 0 |
+| `apps/web/README.md` | 36 | 0 |
+| `apps/web/eslint.config.mjs` | 25 | 0 |
+| `apps/web/next.config.ts` | 8 | 0 |
+| `apps/web/package.json` | 29 | 0 |
+| `apps/web/postcss.config.mjs` | 5 | 0 |
+| `apps/web/public/file.svg` | 1 | 0 |
+| `apps/web/public/globe.svg` | 1 | 0 |
+| `apps/web/public/next.svg` | 1 | 0 |
+| `apps/web/public/vercel.svg` | 1 | 0 |
+| `apps/web/public/window.svg` | 1 | 0 |
+| `apps/web/src/app/favicon.ico` | bin | bin |
+| `apps/web/src/app/globals.css` | 11 | 0 |
+| `apps/web/src/app/layout.tsx` | 33 | 0 |
+| `apps/web/src/app/noktalar/page.tsx` | 45 | 0 |
+| `apps/web/src/app/page.tsx` | 71 | 0 |
+| `apps/web/src/app/panel/page.tsx` | 136 | 0 |
+| `apps/web/src/app/q/[slug]/DonateForm.tsx` | 56 | 0 |
+| `apps/web/src/app/q/[slug]/page.tsx` | 33 | 0 |
+| `apps/web/src/components/BusinessCard.tsx` | 24 | 0 |
+| `apps/web/src/lib/api.ts` | 34 | 0 |
+| `apps/web/tsconfig.json` | 27 | 0 |
+| `docker-compose.yml` | 18 | 0 |
+| `docs/proje-ozeti.md` | 24 | 0 |
+| `docs/yol-haritasi.md` | 36 | 0 |
+| `package.json` | 17 | 0 |
+| `packages/shared/package.json` | 10 | 0 |
+| `packages/shared/src/index.ts` | 85 | 0 |
+| `packages/shared/tsconfig.json` | 11 | 0 |
+| `pnpm-workspace.yaml` | 8 | 0 |
+| `pnpm-lock.yaml` | (bağımlılık kilidi) | |
+
