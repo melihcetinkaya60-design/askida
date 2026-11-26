@@ -4,6 +4,12 @@ Projede yapılan her değişiklik en yeni üstte olacak şekilde buraya yazılı
 
 ## 26 Kasım 2026
 
+### 17:35 · Alan adı araştırması
+- `docs/alan-adi.md`: 15+ alan adının müsaitlik durumu (RDAP ve TRABIS ile kesin doğrulandı), sahip/bitiş bilgileri, TL fiyatlar (Porkbun kesin; Türk firmaları tahmini, kampanyalı ilk yıl) ve önerilen paket.
+- Müsait: askidaya.com, askidaya.com.tr, askidabirak.com, askidabirak.com.tr, askidaplatform.com, dijitalaskida.com, askidaapp.com.tr, askida.web.tr, askidaapp.tr.
+- Dolu: askida.com, .app, .org, .net, .tr, .com.tr (bir "Askıda Fatura" projesi var), askidavar.com, askidaapp.com, askıda.com.
+- Not: kodda ve dokümanlarda geçen `askida.app` başkasına ait; alan adı seçilince sertifika, inceleme notları ve Universal Links adresleri güncellenecek.
+
 ### 17:25 · iOS hazırlıkları (yayına gönderilmedi, hazır bekliyor)
 - **Expo Go pilotu:** API, Expo ve web arka plan servisi olarak çalışıyor (`systemctl --user status askida-api askida-metro askida-web`; bilgisayar yeniden başlayınca yeniden başlatılmalı). iPhone'dan bağlanmak için `docs/ios/expo-go-baglanti-qr.png`.
 - **Araştırma:** `docs/ios-arastirma.md` — App Store kuralları (3.2.2 bağış riski, 3.1.3(e) fiziksel ürün), 2860 sayılı Kanun, iOS iyileştirmeleri, Expo Go sınırları, TestFlight yolu.
