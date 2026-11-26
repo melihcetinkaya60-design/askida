@@ -3,7 +3,65 @@
 Her commit'te hangi dosyaların değiştiği. En yeni üstte. Bu dosya `scripts/kod-dokumu.sh` ile otomatik üretilir; elle düzenlemeyin.
 Özet açıklamalar için [GUNCELLEMELER.md](GUNCELLEMELER.md).
 
-Toplam commit: 10 · Son güncelleme: 26.11.2026 16:57
+Toplam commit: 12 · Son güncelleme: 26.11.2026 17:03
+
+## 26.11.2026 17:03 · `627302f` · Şeffaflık ve takip: Bağışım nerede, bildirimler, komisyon şeffaflığı ve sayaçlar, makbuz ve gönüllülük sertifikası, son saat indirimli satış, bakiye havuzu (API, web, mobil)
+
+| Dosya | + | − |
+|---|---:|---:|
+| `apps/api/package.json` | 3 | 1 |
+| `apps/api/prisma/migrations/20261126170000_transparency_tracking/migration.sql` | 124 | 0 |
+| `apps/api/prisma/migrations/20261126180000_reservation_business_fk/migration.sql` | 3 | 0 |
+| `apps/api/prisma/schema.prisma` | 139 | 45 |
+| `apps/api/src/jobs/pool-cli.ts` | 15 | 0 |
+| `apps/api/src/jobs/pool.test.ts` | 145 | 0 |
+| `apps/api/src/jobs/pool.ts` | 241 | 0 |
+| `apps/api/src/lib/locative.test.ts` | 10 | 0 |
+| `apps/api/src/lib/possessive.test.ts` | 12 | 0 |
+| `apps/api/src/lib/tx.ts` | 36 | 0 |
+| `apps/api/src/routes/business-panel.ts` | 50 | 28 |
+| `apps/api/src/routes/businesses.ts` | 73 | 11 |
+| `apps/api/src/routes/donations.ts` | 77 | 5 |
+| `apps/api/src/routes/reservations.ts` | 203 | 0 |
+| `apps/api/src/routes/tracking.ts` | 153 | 0 |
+| `apps/api/src/server.ts` | 4 | 0 |
+| `apps/mobile/.env.example` | 3 | 0 |
+| `apps/mobile/src/app/_layout.tsx` | 5 | 0 |
+| `apps/mobile/src/app/bagislarim.tsx` | 149 | 0 |
+| `apps/mobile/src/app/bildirimler.tsx` | 69 | 0 |
+| `apps/mobile/src/app/hesabim.tsx` | 28 | 2 |
+| `apps/mobile/src/app/index.tsx` | 43 | 2 |
+| `apps/mobile/src/app/makbuz/[id].tsx` | 89 | 0 |
+| `apps/mobile/src/app/nokta/[id].tsx` | 147 | 10 |
+| `apps/mobile/src/app/rezervasyonlarim.tsx` | 89 | 0 |
+| `apps/mobile/src/app/sertifika.tsx` | 75 | 0 |
+| `apps/mobile/src/lib/api.ts` | 3 | 0 |
+| `apps/mobile/src/lib/format.ts` | 15 | 0 |
+| `apps/web/src/app/hesabim/bagislar/[id]/makbuz/page.tsx` | 74 | 0 |
+| `apps/web/src/app/hesabim/bagislar/page.tsx` | 114 | 0 |
+| `apps/web/src/app/hesabim/bildirimler/page.tsx` | 54 | 0 |
+| `apps/web/src/app/hesabim/page.tsx` | 94 | 1 |
+| `apps/web/src/app/layout.tsx` | 2 | 2 |
+| `apps/web/src/app/panel/page.tsx` | 113 | 13 |
+| `apps/web/src/app/q/[slug]/DonateForm.tsx` | 12 | 2 |
+| `apps/web/src/app/q/[slug]/page.tsx` | 12 | 5 |
+| `apps/web/src/app/sertifika/[code]/PrintButton.tsx` | 9 | 0 |
+| `apps/web/src/app/sertifika/[code]/page.tsx` | 61 | 0 |
+| `apps/web/src/components/BusinessCard.tsx` | 6 | 4 |
+| `apps/web/src/components/BusinessMap.tsx` | 10 | 2 |
+| `apps/web/src/components/HeaderNav.tsx` | 2 | 0 |
+| `apps/web/src/components/ListingBadge.tsx` | 16 | 0 |
+| `apps/web/src/components/NotificationBell.tsx` | 77 | 0 |
+| `apps/web/src/components/ReserveButton.tsx` | 79 | 0 |
+| `apps/web/src/lib/format.ts` | 6 | 0 |
+| `docs/GUNCELLEMELER.md` | 16 | 0 |
+| `packages/shared/src/index.ts` | 225 | 7 |
+
+## 26.11.2026 16:57 · `a2d3261` · Kod dökümü güncellendi
+
+| Dosya | + | − |
+|---|---:|---:|
+| `docs/KOD-DOKUMU.md` | 231 | 0 |
 
 ## 26.11.2026 16:57 · `f504975` · Dokümanlar: rakip analizi, kod dökümü betiği
 
