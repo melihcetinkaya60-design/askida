@@ -1,9 +1,12 @@
 "use client";
 
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { CATEGORIES, CATEGORY_LABELS, formatTRY, untilLabel, type Category } from "@askida/shared";
 import QRCode from "qrcode";
 import { api } from "@/lib/api";
+import { isBusinessRole, useAuth } from "@/lib/auth";
 
 type Summary = {
   business: { id: string; name: string; qrSlug: string; balanceUnits: number; unitPriceKurus: number; dailyLimitPerPerson: number };
@@ -23,20 +26,19 @@ function todayAt(hhmm: string): string | undefined {
   return d.toISOString();
 }
 
-const TOKEN_KEY = "askida.panel.token";
-
 /** Kasiyer ekranı: bakiye görünür, tek tuşla askıdan düşülür. */
 export default function Panel() {
-  const [token, setToken] = useState<string | null>(null);
+  const { user, token, loading, signOut } = useAuth();
+  const router = useRouter();
   const [summary, setSummary] = useState<Summary | null>(null);
   const [listings, setListings] = useState<Listing[]>([]);
   const [code, setCode] = useState("");
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
 
-  // sessionStorage yalnızca tarayıcıda var; sunucu render'ında okunamaz, bu yüzden mount sonrası.
-  // eslint-disable-next-line react-hooks/set-state-in-effect
-  useEffect(() => setToken(sessionStorage.getItem(TOKEN_KEY)), []);
+  useEffect(() => {
+    if (!loading && !user) router.replace("/giris/isletme?next=/panel");
+  }, [loading, user, router]);
 
   const [qrUrl, setQrUrl] = useState<string | null>(null);
   const qrSlug = summary?.business.qrSlug;
@@ -56,31 +58,16 @@ export default function Panel() {
       ]);
       setSummary(sum);
       setListings(lst.items);
-    } catch {
-      sessionStorage.removeItem(TOKEN_KEY);
-      setToken(null);
+    } catch (e) {
+      setMsg({ ok: false, text: e instanceof Error ? e.message : "Panel yüklenemedi" });
     }
   }, []);
 
   useEffect(() => {
     // load() state'i yalnızca fetch tamamlandıktan sonra (asenkron) günceller.
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    if (token) load(token);
-  }, [token, load]);
-
-  async function login(form: FormData) {
-    try {
-      const res = await api<{ token: string }>("/auth/login", {
-        method: "POST",
-        body: JSON.stringify({ email: form.get("email"), password: form.get("password") }),
-      });
-      sessionStorage.setItem(TOKEN_KEY, res.token);
-      setToken(res.token);
-      setMsg(null);
-    } catch (e) {
-      setMsg({ ok: false, text: e instanceof Error ? e.message : "Giriş yapılamadı" });
-    }
-  }
+    if (token && isBusinessRole(user)) load(token);
+  }, [token, user, load]);
 
   async function addListing(form: FormData) {
     if (!token) return;
@@ -130,17 +117,12 @@ export default function Panel() {
     }
   }
 
-  if (!token) {
+  if (loading || !user) return <p className="p-10 text-center text-ink/60">Yükleniyor…</p>;
+  if (!isBusinessRole(user)) {
     return (
-      <section className="mx-auto max-w-sm px-5 py-16">
-        <h1 className="text-2xl font-bold">İşletme girişi</h1>
-        <form action={login} className="mt-6 space-y-3">
-          <input name="email" type="email" required placeholder="E-posta" className="w-full rounded-xl border border-ink/15 px-4 py-3" />
-          <input name="password" type="password" required placeholder="Şifre" className="w-full rounded-xl border border-ink/15 px-4 py-3" />
-          <button className="w-full rounded-full bg-ink py-3 font-semibold text-white">Giriş yap</button>
-        </form>
-        <p className="mt-4 text-xs text-ink/50">Demo: kasiyer1@askida.local / kasiyer123 (seed verisi)</p>
-        {msg && <p className="mt-3 text-sm text-red-600">{msg.text}</p>}
+      <section className="mx-auto max-w-sm px-5 py-16 text-center">
+        <p className="font-semibold">Bu sayfa işletmeler içindir.</p>
+        <Link href="/" className="mt-3 inline-block text-brand hover:underline">Ana sayfaya dön</Link>
       </section>
     );
   }
@@ -150,11 +132,16 @@ export default function Panel() {
 
   return (
     <section className="mx-auto max-w-lg px-5 py-12">
+      {user.businessActive === false && (
+        <p role="status" className="mb-6 rounded-xl bg-yellow-50 p-3 text-sm text-yellow-900 ring-1 ring-yellow-300">
+          İşletmeniz onay bekliyor; onaylanana kadar haritada görünmezsiniz.
+        </p>
+      )}
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-bold">{b.name}</h1>
         <button
           className="text-sm text-ink/60 hover:text-brand"
-          onClick={() => { sessionStorage.removeItem(TOKEN_KEY); setToken(null); setSummary(null); }}
+          onClick={() => { signOut(); setSummary(null); }}
         >
           Çıkış
         </button>

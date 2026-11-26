@@ -3,8 +3,10 @@
 import { useRef, useState } from "react";
 import { formatTRY } from "@askida/shared";
 import { api } from "@/lib/api";
+import { useAuth } from "@/lib/auth";
 
 export function DonateForm({ businessId, unitPriceKurus }: { businessId: string; unitPriceKurus: number }) {
+  const { token } = useAuth();
   const [units, setUnits] = useState(1);
   const [state, setState] = useState<"idle" | "sending" | "done" | "error">("idle");
   const [message, setMessage] = useState("");
@@ -16,6 +18,7 @@ export function DonateForm({ businessId, unitPriceKurus }: { businessId: string;
     try {
       await api("/donations", {
         method: "POST",
+        ...(token ? { token } : {}),
         body: JSON.stringify({ businessId, units, idempotencyKey: key.current }),
       });
       setState("done");
