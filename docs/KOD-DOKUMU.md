@@ -3,7 +3,54 @@
 Her commit'te hangi dosyaların değiştiği. En yeni üstte. Bu dosya `scripts/kod-dokumu.sh` ile otomatik üretilir; elle düzenlemeyin.
 Özet açıklamalar için [GUNCELLEMELER.md](GUNCELLEMELER.md).
 
-Toplam commit: 12 · Son güncelleme: 26.11.2026 17:03
+Toplam commit: 14 · Son güncelleme: 26.11.2026 17:17
+
+## 26.11.2026 17:17 · `9f91998` · iOS hazırlıkları: app.askida yapılandırması, ikon, eas.json, iOS ödeme dili, hesap silme, mağaza dokümanları ve TestFlight kontrol listesi
+
+| Dosya | + | − |
+|---|---:|---:|
+| `apps/api/prisma/migrations/20261126190000_account_deletion/migration.sql` | 19 | 0 |
+| `apps/api/prisma/schema.prisma` | 7 | 4 |
+| `apps/api/src/auth.ts` | 11 | 2 |
+| `apps/api/src/routes/auth.ts` | 32 | 0 |
+| `apps/api/src/routes/tracking.ts` | 2 | 0 |
+| `apps/mobile/EAS-README.md` | 18 | 0 |
+| `apps/mobile/app.json` | 24 | 5 |
+| `apps/mobile/assets/images/android-icon-background.png` | bin | bin |
+| `apps/mobile/assets/images/android-icon-foreground.png` | bin | bin |
+| `apps/mobile/assets/images/android-icon-monochrome.png` | bin | bin |
+| `apps/mobile/assets/images/favicon.png` | bin | bin |
+| `apps/mobile/assets/images/icon.png` | bin | bin |
+| `apps/mobile/assets/images/splash-icon.png` | bin | bin |
+| `apps/mobile/eas.json` | 24 | 0 |
+| `apps/mobile/package.json` | 1 | 0 |
+| `apps/mobile/scripts/generate-icons.py` | 77 | 0 |
+| `apps/mobile/src/app/_layout.tsx` | 5 | 4 |
+| `apps/mobile/src/app/bagislarim.tsx` | 5 | 4 |
+| `apps/mobile/src/app/giris/index.tsx` | 3 | 2 |
+| `apps/mobile/src/app/hesabim.tsx` | 73 | 8 |
+| `apps/mobile/src/app/makbuz/[id].tsx` | 2 | 1 |
+| `apps/mobile/src/app/nokta/[id].tsx` | 7 | 5 |
+| `apps/mobile/src/app/sertifika.tsx` | 2 | 1 |
+| `apps/mobile/src/constants/copy.ts` | 46 | 0 |
+| `apps/web/src/app/hesabim/page.tsx` | 66 | 0 |
+| `apps/web/src/app/sertifika/[code]/page.tsx` | 12 | 0 |
+| `docs/GUNCELLEMELER.md` | 10 | 0 |
+| `docs/ios-arastirma.md` | 139 | 0 |
+| `docs/ios/app-review-notlari.md` | 72 | 0 |
+| `docs/ios/app-store-metadata.md` | 131 | 0 |
+| `docs/ios/expo-go-baglanti-qr.png` | bin | bin |
+| `docs/ios/gizlilik-etiketi.md` | 54 | 0 |
+| `docs/ios/testflight-kontrol-listesi.md` | 113 | 0 |
+| `docs/yol-haritasi.md` | 13 | 1 |
+| `packages/shared/src/index.ts` | 2 | 0 |
+| `pnpm-lock.yaml` | (bağımlılık kilidi) | |
+
+## 26.11.2026 17:03 · `abfbdca` · Kod dökümü güncellendi
+
+| Dosya | + | − |
+|---|---:|---:|
+| `docs/KOD-DOKUMU.md` | 59 | 1 |
 
 ## 26.11.2026 17:03 · `627302f` · Şeffaflık ve takip: Bağışım nerede, bildirimler, komisyon şeffaflığı ve sayaçlar, makbuz ve gönüllülük sertifikası, son saat indirimli satış, bakiye havuzu (API, web, mobil)
 
