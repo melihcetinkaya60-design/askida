@@ -1,0 +1,18 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: askida-db
+    environment:
+      POSTGRES_USER: askida
+      POSTGRES_PASSWORD: askida_dev
+      POSTGRES_DB: askida
+    ports:
+      - "5433:5432"
+    volumes:
+      - askida-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U askida"]
+      interval: 5s
+      retries: 10
+volumes:
+  askida-db:

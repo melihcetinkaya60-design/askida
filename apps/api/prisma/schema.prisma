@@ -1,0 +1,119 @@
+// Askıda veri modeli. Para kuruş (Int) olarak tutulur.
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Category {
+  FOOD
+  CLOTHING
+}
+
+enum Role {
+  DONOR
+  BUSINESS_OWNER
+  CASHIER
+  ADMIN
+}
+
+enum DonationStatus {
+  PENDING
+  PAID
+  FAILED
+}
+
+/// Bağışçı ve işletme çalışanları (kasiyer/sahip) için hesap.
+model User {
+  id           String     @id @default(cuid())
+  name         String
+  email        String     @unique
+  passwordHash String
+  role         Role       @default(DONOR)
+  businessId   String?
+  business     Business?  @relation(fields: [businessId], references: [id])
+  donations    Donation[]
+  redemptions  Redemption[] @relation("CashierRedemptions")
+  createdAt    DateTime   @default(now())
+
+  @@index([businessId])
+}
+
+/// Üye işletme (lokanta, restoran, giyim mağazası).
+model Business {
+  id                  String       @id @default(cuid())
+  name                String
+  taxNumber           String       @unique
+  category            Category
+  district            String
+  address             String
+  lat                 Float
+  lng                 Float
+  /// Bir "askıda" biriminin bedeli (porsiyon / giyim kalemi), işletme belirler.
+  unitPriceKurus      Int
+  /// Bakiyedeki askıda birim sayısı. Veritabanında CHECK (>= 0) ile korunur.
+  balanceUnits        Int          @default(0)
+  /// Aynı kişi için günlük kullanım sınırı.
+  dailyLimitPerPerson Int          @default(1)
+  /// Kapıdaki QR sticker'ın taşıdığı kısa kimlik.
+  qrSlug              String       @unique
+  active              Boolean      @default(true)
+  staff               User[]
+  donations           Donation[]
+  redemptions         Redemption[]
+  createdAt           DateTime     @default(now())
+
+  @@index([district])
+  @@index([category, active])
+}
+
+/// Uygulama kullanan ihtiyaç sahibi. T.C. no yalnızca HMAC özeti olarak saklanır,
+/// işletmeyle asla paylaşılmaz; sadece kota takibi içindir.
+model Beneficiary {
+  id          String       @id @default(cuid())
+  tcHash      String       @unique
+  /// Kasiyere gösterilen kısa, anonim kod.
+  code        String       @unique
+  redemptions Redemption[]
+  createdAt   DateTime     @default(now())
+}
+
+model Donation {
+  id              String         @id @default(cuid())
+  /// QR ile uygulamasız bağışta boş kalabilir.
+  donorId         String?
+  donor           User?          @relation(fields: [donorId], references: [id])
+  businessId      String
+  business        Business       @relation(fields: [businessId], references: [id])
+  units           Int
+  amountKurus     Int
+  commissionKurus Int
+  status          DonationStatus @default(PENDING)
+  paymentProvider String
+  paymentRef      String?
+  idempotencyKey  String         @unique
+  createdAt       DateTime       @default(now())
+  paidAt          DateTime?
+
+  @@index([businessId, createdAt])
+  @@index([donorId, createdAt])
+}
+
+/// İhtiyaç sahibine verilen her hizmet (bakiyeden 1 birim düşüş).
+model Redemption {
+  id            String       @id @default(cuid())
+  businessId    String
+  business      Business     @relation(fields: [businessId], references: [id])
+  cashierId     String
+  cashier       User         @relation("CashierRedemptions", fields: [cashierId], references: [id])
+  /// Telefonsuz ihtiyaç sahibinde boş.
+  beneficiaryId String?
+  beneficiary   Beneficiary? @relation(fields: [beneficiaryId], references: [id])
+  createdAt     DateTime     @default(now())
+
+  @@index([businessId, createdAt])
+  @@index([beneficiaryId, createdAt])
+}

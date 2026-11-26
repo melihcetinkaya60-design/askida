@@ -1,0 +1,11 @@
+@import "tailwindcss";
+
+/* Askıda renkleri: sıcak turuncu (askıda ekmek / esnaf tabelası), krem zemin. */
+@theme {
+  --color-brand: #e8590c;
+  --color-brand-dark: #c2410c;
+  --color-cream: #fffaf3;
+  --color-ink: #1f1b16;
+  --color-leaf: #2f9e44;
+  --font-sans: ui-sans-serif, system-ui, "Segoe UI", Roboto, sans-serif;
+}

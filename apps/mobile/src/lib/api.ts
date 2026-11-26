@@ -1,0 +1,28 @@
+import type { BusinessSummary } from '@askida/shared';
+
+/**
+ * Telefonda test ederken "localhost" telefonun kendisidir; bilgisayarın yerel IP'sini verin:
+ *   apps/mobile/.env  →  EXPO_PUBLIC_API_URL=http://192.168.1.x:4000
+ */
+export const API_URL = process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:4000';
+
+export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const res = await fetch(`${API_URL}${path}`, {
+    ...init,
+    headers: { ...(init.body ? { 'Content-Type': 'application/json' } : {}), ...init.headers },
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error ?? 'Beklenmeyen hata');
+  return data as T;
+}
+
+export const listBusinesses = () => api<{ items: BusinessSummary[] }>('/businesses').then((r) => r.items);
+export const getBusiness = (id: string) => api<BusinessSummary>(`/businesses/${encodeURIComponent(id)}`);
+
+/** RN'de crypto.randomUUID her ortamda yok; idempotency anahtarı için yeterli v4 UUID. */
+export function uuid(): string {
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
+    const r = (Math.random() * 16) | 0;
+    return (c === 'x' ? r : (r & 0x3) | 0x8).toString(16);
+  });
+}

@@ -1,0 +1,24 @@
+import Link from "next/link";
+import { CATEGORY_LABELS, formatTRY, type BusinessSummary } from "@askida/shared";
+
+export function BusinessCard({ b }: { b: BusinessSummary }) {
+  return (
+    <Link
+      href={`/q/${b.qrSlug}`}
+      className="block rounded-2xl border border-ink/10 bg-white p-5 transition hover:border-brand hover:shadow-sm"
+    >
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <p className="text-xs font-medium uppercase tracking-wide text-brand">{CATEGORY_LABELS[b.category]}</p>
+          <h3 className="mt-1 font-semibold">{b.name}</h3>
+          <p className="text-sm text-ink/60">{b.district} · {b.address}</p>
+        </div>
+        <div className="text-right">
+          <p className="text-2xl font-bold text-leaf">{b.balanceUnits}</p>
+          <p className="text-xs text-ink/60">askıda</p>
+        </div>
+      </div>
+      <p className="mt-3 text-sm text-ink/70">Birim bedeli: {formatTRY(b.unitPriceKurus)}</p>
+    </Link>
+  );
+}
