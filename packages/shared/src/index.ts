@@ -63,7 +63,27 @@ export type CreateDonationInput = z.infer<typeof createDonationSchema>;
 export const redeemSchema = z.object({
   /** Uygulamalı ihtiyaç sahibi için opsiyonel; telefonsuz kişide boş kalır. */
   beneficiaryCode: z.string().trim().min(6).max(16).optional(),
+  /** Doluysa bu ilandan, boşsa bağış bakiyesinden düşülür. */
+  listingId: z.string().min(1).optional(),
 });
+
+/** İşletme paneli "Askıya ekle" formu. */
+export const createListingSchema = z.object({
+  title: z.string().trim().min(2).max(80),
+  category: z.enum(CATEGORIES),
+  quantity: z.number().int().min(1).max(200),
+  /** ISO tarih; ör. bugün 20:00. Boşsa süresiz. */
+  availableUntil: z.string().datetime({ offset: true }).optional(),
+});
+export type CreateListingInput = z.infer<typeof createListingSchema>;
+
+export type ListingSummary = {
+  id: string;
+  title: string;
+  category: Category;
+  quantity: number;
+  availableUntil: string | null;
+};
 export type RedeemInput = z.infer<typeof redeemSchema>;
 
 export const registerBeneficiarySchema = z.object({
@@ -81,5 +101,21 @@ export type BusinessSummary = {
   unitPriceKurus: number;
   balanceUnits: number;
   qrSlug: string;
+  /** İşletmenin askıya eklediği, süresi dolmamış ve tükenmemiş ürünler. */
+  listings: ListingSummary[];
   distanceKm?: number;
 };
+
+/** Bağış bakiyesi + ilanlardaki toplam adet: "şu an askıda" sayısı. */
+export function totalAvailable(b: Pick<BusinessSummary, "balanceUnits" | "listings">): number {
+  return b.balanceUnits + b.listings.reduce((s, l) => s + l.quantity, 0);
+}
+
+/** "GİYİM" gibi Türkçe büyük harf (İ/I) için; React Native textTransform bunu yanlış yapar. */
+export const upperTr = (s: string) => s.toLocaleUpperCase("tr-TR");
+
+/** İlan son saati, ör. "son 20:00" (İstanbul saati). */
+export function untilLabel(iso: string): string {
+  const t = new Date(iso).toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Istanbul" });
+  return `son ${t}`;
+}

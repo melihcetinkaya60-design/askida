@@ -23,6 +23,15 @@ async function main() {
       update: {},
       create: { ...b, taxNumber: `000000000${i}`, balanceUnits: 3 },
     });
+    if ((await prisma.listing.count({ where: { businessId: business.id } })) === 0) {
+      const tonight = new Date();
+      tonight.setHours(22, 0, 0, 0);
+      await prisma.listing.create({
+        data: b.category === "FOOD"
+          ? { businessId: business.id, title: "Mercimek çorbası + pilav", category: "FOOD", quantity: 2, availableUntil: tonight }
+          : { businessId: business.id, title: "Mont (M beden)", category: "CLOTHING", quantity: 1 },
+      });
+    }
     await prisma.user.upsert({
       where: { email: `kasiyer${i + 1}@askida.local` },
       update: {},

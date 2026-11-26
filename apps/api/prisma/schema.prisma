@@ -20,6 +20,12 @@ enum Role {
   ADMIN
 }
 
+/// Askıdaki ürünün kaynağı: bağışçının ödediği ya da işletmenin kendi artanı.
+enum ListingSource {
+  SURPLUS
+  DONATION
+}
+
 enum DonationStatus {
   PENDING
   PAID
@@ -64,6 +70,7 @@ model Business {
   staff               User[]
   donations           Donation[]
   redemptions         Redemption[]
+  listings            Listing[]
   createdAt           DateTime     @default(now())
 
   @@index([district])
@@ -102,6 +109,26 @@ model Donation {
   @@index([donorId, createdAt])
 }
 
+/// İşletmenin askıya eklediği somut ürün (ör. "Tavuk pilav + çorba", 3 adet, bugün 20:00'e kadar).
+/// İşletmenin kendi artanıdır (SURPLUS, ücretsiz, israfı azaltır). Bağışla gelen genel bakiye
+/// Business.balanceUnits'te ayrı tutulur.
+model Listing {
+  id             String        @id @default(cuid())
+  businessId     String
+  business       Business      @relation(fields: [businessId], references: [id])
+  title          String
+  category       Category
+  /// Kalan adet. Veritabanında CHECK (>= 0).
+  quantity       Int
+  source         ListingSource @default(SURPLUS)
+  availableUntil DateTime?
+  active         Boolean       @default(true)
+  redemptions    Redemption[]
+  createdAt      DateTime      @default(now())
+
+  @@index([businessId, active])
+}
+
 /// İhtiyaç sahibine verilen her hizmet (bakiyeden 1 birim düşüş).
 model Redemption {
   id            String       @id @default(cuid())
@@ -112,6 +139,9 @@ model Redemption {
   /// Telefonsuz ihtiyaç sahibinde boş.
   beneficiaryId String?
   beneficiary   Beneficiary? @relation(fields: [beneficiaryId], references: [id])
+  /// Boşsa bağış bakiyesinden, doluysa bu ilandan düşülmüştür.
+  listingId     String?
+  listing       Listing?     @relation(fields: [listingId], references: [id])
   createdAt     DateTime     @default(now())
 
   @@index([businessId, createdAt])

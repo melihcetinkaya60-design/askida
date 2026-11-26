@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { CATEGORY_LABELS, formatTRY, type BusinessSummary } from "@askida/shared";
+import { CATEGORY_LABELS, formatTRY, totalAvailable, untilLabel, type BusinessSummary } from "@askida/shared";
 
 export function BusinessCard({ b }: { b: BusinessSummary }) {
   return (
@@ -14,11 +14,24 @@ export function BusinessCard({ b }: { b: BusinessSummary }) {
           <p className="text-sm text-ink/60">{b.district} · {b.address}</p>
         </div>
         <div className="text-right">
-          <p className="text-2xl font-bold text-leaf">{b.balanceUnits}</p>
+          <p className="text-2xl font-bold text-leaf">{totalAvailable(b)}</p>
           <p className="text-xs text-ink/60">askıda</p>
         </div>
       </div>
-      <p className="mt-3 text-sm text-ink/70">Birim bedeli: {formatTRY(b.unitPriceKurus)}</p>
+      {b.listings.length > 0 && (
+        <ul className="mt-3 space-y-1 text-sm">
+          {b.listings.slice(0, 3).map((l) => (
+            <li key={l.id} className="flex justify-between">
+              <span>{l.title}</span>
+              <span className="text-ink/60">{l.quantity} adet{l.availableUntil && ` · ${untilLabel(l.availableUntil)}`}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+      <p className="mt-3 text-sm text-ink/70">
+        Bağışla askıda: {b.balanceUnits} · Birim bedeli: {formatTRY(b.unitPriceKurus)}
+      </p>
     </Link>
   );
 }
+

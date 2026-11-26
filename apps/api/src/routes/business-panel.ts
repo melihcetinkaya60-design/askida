@@ -1,6 +1,7 @@
 import type { FastifyInstance } from "fastify";
 import { Prisma } from "@prisma/client";
-import { BENEFICIARY_DAILY_LIMIT, redeemSchema, registerBeneficiarySchema } from "@askida/shared";
+import { BENEFICIARY_DAILY_LIMIT, createListingSchema, redeemSchema, registerBeneficiarySchema } from "@askida/shared";
+import { activeListingsWhere } from "./businesses.js";
 import { prisma } from "../db.js";
 import { startOfTodayIstanbul } from "../lib/geo.js";
 import { beneficiaryCode, hashTc } from "../lib/tc.js";
@@ -73,14 +74,24 @@ export async function businessPanelRoutes(app: FastifyInstance) {
             beneficiaryId = ben.id;
           }
 
-          // Koşullu düşüş: bakiye 0 iken eşzamanlı iki istek gelse bile eksiye düşmez.
-          const dec = await tx.business.updateMany({
-            where: { id: businessId, balanceUnits: { gt: 0 } },
-            data: { balanceUnits: { decrement: 1 } },
-          });
-          if (dec.count === 0) throw new HttpError(409, "Askıda bakiye yok");
+          const listingId = body.data.listingId ?? null;
+          if (listingId) {
+            // İlandan düş: yalnızca bu işletmenin, süresi dolmamış ve adedi kalan ilanı.
+            const dec = await tx.listing.updateMany({
+              where: { id: listingId, businessId, ...activeListingsWhere() },
+              data: { quantity: { decrement: 1 } },
+            });
+            if (dec.count === 0) throw new HttpError(409, "Bu ürün askıda kalmadı");
+          } else {
+            // Koşullu düşüş: bakiye 0 iken eşzamanlı iki istek gelse bile eksiye düşmez.
+            const dec = await tx.business.updateMany({
+              where: { id: businessId, balanceUnits: { gt: 0 } },
+              data: { balanceUnits: { decrement: 1 } },
+            });
+            if (dec.count === 0) throw new HttpError(409, "Askıda bakiye yok");
+          }
 
-          return tx.redemption.create({ data: { businessId, cashierId, beneficiaryId } });
+          return tx.redemption.create({ data: { businessId, cashierId, beneficiaryId, listingId } });
         },
         { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
       ));
@@ -94,6 +105,38 @@ export async function businessPanelRoutes(app: FastifyInstance) {
       if (err instanceof HttpError) return reply.code(err.status).send({ error: err.message });
       throw err;
     }
+  });
+
+  // ---- "Askıya ekle": işletmenin kendi artan ürünleri ----
+
+  app.get("/panel/listings", { preHandler: app.requireStaff }, async (req) => {
+    const items = await prisma.listing.findMany({
+      where: { businessId: req.user.businessId!, ...activeListingsWhere() },
+      orderBy: { createdAt: "desc" },
+    });
+    return { items };
+  });
+
+  app.post("/panel/listings", { preHandler: app.requireStaff }, async (req, reply) => {
+    const body = createListingSchema.safeParse(req.body);
+    if (!body.success) return reply.code(400).send({ error: "Geçersiz ürün bilgisi", details: body.error.flatten() });
+    const until = body.data.availableUntil ? new Date(body.data.availableUntil) : null;
+    if (until && until <= new Date()) return reply.code(400).send({ error: "Son saat ileri bir zaman olmalı" });
+    const listing = await prisma.listing.create({
+      data: { ...body.data, availableUntil: until, businessId: req.user.businessId!, source: "SURPLUS" },
+    });
+    req.log.info({ listingId: listing.id, businessId: listing.businessId }, "askıya ürün eklendi");
+    return reply.code(201).send(listing);
+  });
+
+  // Askıdan kaldır (silmez; geçmiş kullanım kayıtları korunur).
+  app.delete<{ Params: { id: string } }>("/panel/listings/:id", { preHandler: app.requireStaff }, async (req, reply) => {
+    const res = await prisma.listing.updateMany({
+      where: { id: req.params.id, businessId: req.user.businessId! },
+      data: { active: false },
+    });
+    if (res.count === 0) return reply.code(404).send({ error: "Ürün bulunamadı" });
+    return reply.code(204).send();
   });
 
   /**

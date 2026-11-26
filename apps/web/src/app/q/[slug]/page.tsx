@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { CATEGORY_LABELS, formatTRY, type BusinessSummary } from "@askida/shared";
+import { CATEGORY_LABELS, formatTRY, totalAvailable, untilLabel, type BusinessSummary } from "@askida/shared";
 import { api } from "@/lib/api";
 import { DonateForm } from "./DonateForm";
 
@@ -16,8 +16,22 @@ export default async function QrPage({ params }: { params: Promise<{ slug: strin
       <p className="text-ink/60">{b.address}</p>
 
       <div className="mt-6 rounded-2xl bg-white p-6 text-center ring-1 ring-ink/10">
-        <p className="text-5xl font-bold text-leaf">{b.balanceUnits}</p>
+        <p className="text-5xl font-bold text-leaf">{totalAvailable(b)}</p>
         <p className="mt-1 text-sm text-ink/60">şu an askıda</p>
+        {b.listings.length > 0 && (
+          <ul className="mt-4 space-y-1 text-left text-sm">
+            {b.listings.map((l) => (
+              <li key={l.id} className="flex justify-between">
+                <span>{l.title}</span>
+                <span className="text-ink/60">{l.quantity} adet{l.availableUntil && ` · ${untilLabel(l.availableUntil)}`}</span>
+              </li>
+            ))}
+            <li className="flex justify-between">
+              <span>Bağışla askıda ({CATEGORY_LABELS[b.category].toLocaleLowerCase("tr-TR")})</span>
+              <span className="text-ink/60">{b.balanceUnits} adet</span>
+            </li>
+          </ul>
+        )}
         <p className="mt-4 text-sm">
           İhtiyacınız varsa içeri girip kasiyere <strong>“Askıda var mı?”</strong> demeniz yeterli.
         </p>
