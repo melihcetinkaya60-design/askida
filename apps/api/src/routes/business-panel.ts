@@ -36,7 +36,7 @@ export async function businessPanelRoutes(app: FastifyInstance) {
     const [business, todayRedemptions, recentDonations] = await Promise.all([
       prisma.business.findUniqueOrThrow({
         where: { id: businessId },
-        select: { id: true, name: true, balanceUnits: true, unitPriceKurus: true, dailyLimitPerPerson: true, qrSlug: true },
+        select: { id: true, name: true, active: true, balanceUnits: true, unitPriceKurus: true, dailyLimitPerPerson: true, qrSlug: true },
       }),
       prisma.redemption.count({ where: { businessId, createdAt: { gte: today } } }),
       prisma.donation.findMany({

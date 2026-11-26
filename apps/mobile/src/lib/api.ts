@@ -6,13 +6,24 @@ import type { BusinessSummary, Category } from '@askida/shared';
  */
 export const API_URL = process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:4000';
 
-export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
+export class ApiError extends Error {
+  constructor(message: string, readonly status: number) {
+    super(message);
+  }
+}
+
+/** `token` verilirse `Authorization: Bearer` başlığı eklenir. Hata durumunda API'nin `{error}` metniyle ApiError fırlatır. */
+export async function api<T>(path: string, init: RequestInit = {}, token?: string | null): Promise<T> {
   const res = await fetch(`${API_URL}${path}`, {
     ...init,
-    headers: { ...(init.body ? { 'Content-Type': 'application/json' } : {}), ...init.headers },
+    headers: {
+      ...(init.body ? { 'Content-Type': 'application/json' } : {}),
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...init.headers,
+    },
   });
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.error ?? 'Beklenmeyen hata');
+  if (!res.ok) throw new ApiError(data.error ?? 'Beklenmeyen hata', res.status);
   return data as T;
 }
 

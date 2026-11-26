@@ -15,6 +15,7 @@ import {
 
 import { Brand } from '@/constants/theme';
 import { listBusinesses } from '@/lib/api';
+import { useAuth } from '@/lib/auth';
 
 type Coords = { lat: number; lng: number };
 type Filter = Category | 'ALL';
@@ -55,6 +56,7 @@ async function getCoords(): Promise<LocationResult> {
 }
 
 export default function Home() {
+  const { user } = useAuth();
   const [items, setItems] = useState<BusinessSummary[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
@@ -113,9 +115,19 @@ export default function Home() {
           <Text style={styles.heroText}>Yakındaki bir işletmeye askıda yemek ya da giyim bırak.</Text>
           <View style={styles.row}>
             <Link href="/explore" style={styles.link}>Nasıl çalışır? →</Link>
-            <Pressable style={styles.scan} onPress={() => router.push('/tara')}>
-              <Text style={styles.scanText}>QR okut</Text>
-            </Pressable>
+            <View style={{ flexDirection: 'row', gap: 8 }}>
+              <Pressable
+                style={[styles.scan, { backgroundColor: Brand.primary }]}
+                accessibilityRole="button"
+                accessibilityLabel={user ? 'Hesabım' : 'Giriş yap'}
+                onPress={() => router.push(user ? '/hesabim' : '/giris')}
+              >
+                <Text style={styles.scanText}>{user ? user.name.trim().split(/\s+/)[0] : 'Giriş yap'}</Text>
+              </Pressable>
+              <Pressable style={styles.scan} onPress={() => router.push('/tara')}>
+                <Text style={styles.scanText}>QR okut</Text>
+              </Pressable>
+            </View>
           </View>
           <View style={styles.chips}>
             {FILTERS.map((f) => (

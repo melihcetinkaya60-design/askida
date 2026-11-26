@@ -1,0 +1,41 @@
+import { Pressable, StyleSheet, Text } from 'react-native';
+import { router } from 'expo-router';
+
+import { FormScreen, formStyles } from '@/components/form';
+import { Brand } from '@/constants/theme';
+
+export default function GirisSecim() {
+  return (
+    <FormScreen>
+      <Text style={formStyles.title}>Hoş geldin</Text>
+      <Text style={formStyles.text}>Nasıl devam etmek istersin?</Text>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Bağış yapmak istiyorum"
+        style={styles.card}
+        onPress={() => router.push('/giris/kullanici')}
+      >
+        <Text style={styles.emoji}>🤝</Text>
+        <Text style={styles.cardTitle}>Bağış yapmak istiyorum</Text>
+        <Text style={styles.cardText}>Giriş yap ya da kayıt ol, askıya bırak.</Text>
+      </Pressable>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="İşletmeyim"
+        style={[styles.card, { borderColor: Brand.primary }]}
+        onPress={() => router.push('/giris/isletme')}
+      >
+        <Text style={styles.emoji}>🏪</Text>
+        <Text style={styles.cardTitle}>İşletmeyim</Text>
+        <Text style={styles.cardText}>İşletme hesabınla giriş yap veya başvur.</Text>
+      </Pressable>
+    </FormScreen>
+  );
+}
+
+const styles = StyleSheet.create({
+  card: { backgroundColor: '#fff', borderRadius: 20, borderWidth: 2, borderColor: '#eee', padding: 24, gap: 6 },
+  emoji: { fontSize: 36 },
+  cardTitle: { fontSize: 20, fontWeight: '700', color: Brand.ink },
+  cardText: { fontSize: 14, color: Brand.muted },
+});

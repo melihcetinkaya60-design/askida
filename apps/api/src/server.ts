@@ -11,7 +11,15 @@ import { businessPanelRoutes } from "./routes/business-panel.js";
 const app = Fastify({
   logger: {
     // Kişisel veriler loglara düşmesin (KVKK).
-    redact: ["req.headers.authorization", "req.body.password", "req.body.tc"],
+    redact: [
+      "req.headers.authorization",
+      "req.body.password",
+      "req.body.tc",
+      "req.body.code",
+      "req.body.idToken",
+      "req.body.phone",
+      "req.body.owner.password",
+    ],
   },
 });
 

@@ -52,6 +52,115 @@ export const loginSchema = z.object({
 });
 export type LoginInput = z.infer<typeof loginSchema>;
 
+// ---- Giriş / kayıt sözleşmesi (API ↔ web ↔ mobil) ----
+//
+// POST /auth/register          registerSchema           → AuthResponse (201)
+// POST /auth/login             loginSchema              → AuthResponse
+// POST /auth/otp/request       otpRequestSchema         → OtpRequestResponse
+// POST /auth/otp/verify        otpVerifySchema          → AuthResponse
+// POST /auth/social            socialLoginSchema        → AuthResponse
+// POST /auth/business/register businessRegisterSchema   → AuthResponse (201, rol BUSINESS_OWNER)
+// GET  /auth/me                (Bearer)                 → AuthUser
+// Hata gövdesi her zaman { error: string } (Türkçe, kullanıcıya gösterilebilir).
+
+/** "0532 123 45 67", "+90 532 123 4567", "5321234567" → "+905321234567". Geçersizse null. */
+export function normalizeTrPhone(input: string): string | null {
+  const digits = input.replace(/\D/g, "");
+  const local = digits.startsWith("90") && digits.length === 12 ? digits.slice(2)
+    : digits.startsWith("0") && digits.length === 11 ? digits.slice(1)
+    : digits;
+  return /^5\d{9}$/.test(local) ? `+90${local}` : null;
+}
+
+const phoneField = z.string().transform((v, ctx) => {
+  const p = normalizeTrPhone(v);
+  if (!p) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Geçerli bir cep telefonu girin (5XX XXX XX XX)" });
+    return z.NEVER;
+  }
+  return p;
+});
+
+export const otpRequestSchema = z.object({ phone: phoneField });
+export type OtpRequestResponse = {
+  /** Kodun geçerlilik süresi (saniye). */
+  expiresIn: number;
+  /** Yalnızca geliştirme modunda (SMS_PROVIDER=mock) döner; gerçek SMS'te asla. */
+  devCode?: string;
+};
+
+export const otpVerifySchema = z.object({
+  phone: phoneField,
+  code: z.string().regex(/^\d{6}$/, "6 haneli kodu girin"),
+  /** İlk girişte hesap oluşturulurken kullanılır; mevcut kullanıcıda yok sayılır. */
+  name: z.string().trim().min(2).max(80).optional(),
+});
+
+export const SOCIAL_PROVIDERS = ["apple", "google"] as const;
+export type SocialProvider = (typeof SOCIAL_PROVIDERS)[number];
+export const socialLoginSchema = z.object({
+  provider: z.enum(SOCIAL_PROVIDERS),
+  /** Apple/Google'ın verdiği kimlik jetonu. Geliştirme modunda "mock:<e-posta>" biçimi kabul edilir. */
+  idToken: z.string().min(10).max(4096),
+  /** Apple adı yalnızca ilk girişte verir. */
+  name: z.string().trim().min(2).max(80).optional(),
+});
+
+/** Vergi kimlik no (10 hane) ya da şahıs şirketi için T.C. no (11 hane). */
+export function isValidTaxNumber(v: string): boolean {
+  if (/^\d{11}$/.test(v)) return isValidTcKimlik(v);
+  if (!/^\d{10}$/.test(v)) return false;
+  const d = v.split("").map(Number);
+  let sum = 0;
+  for (let i = 0; i < 9; i++) {
+    const t = (d[i] + 10 - (i + 1)) % 10;
+    let p = (t * 2 ** (9 - i)) % 9;
+    if (t !== 0 && p === 0) p = 9;
+    sum += p;
+  }
+  return (10 - (sum % 10)) % 10 === d[9];
+}
+
+export const businessRegisterSchema = z.object({
+  owner: z.object({
+    name: z.string().trim().min(2).max(80),
+    email: z.string().trim().toLowerCase().email(),
+    password: z.string().min(8).max(128),
+    phone: phoneField.optional(),
+  }),
+  business: z.object({
+    name: z.string().trim().min(2).max(100),
+    taxNumber: z.string().trim().refine(isValidTaxNumber, "Geçersiz vergi / T.C. kimlik numarası"),
+    category: z.enum(CATEGORIES),
+    district: z.string().trim().min(2).max(60),
+    address: z.string().trim().min(5).max(200),
+    lat: z.number().min(35).max(43),
+    lng: z.number().min(25).max(45),
+    /** Bir askıda biriminin bedeli, kuruş. 10 TL – 2.000 TL. */
+    unitPriceKurus: z.number().int().min(1000).max(200000),
+  }),
+});
+export type BusinessRegisterInput = z.input<typeof businessRegisterSchema>;
+
+export type Role = "DONOR" | "BUSINESS_OWNER" | "CASHIER" | "ADMIN";
+export type AuthUser = {
+  id: string;
+  name: string;
+  email: string | null;
+  phone: string | null;
+  role: Role;
+  businessId: string | null;
+  /** İşletme hesaplarında: onay bekliyor mu (yeni kayıtlar admin onayına kadar haritada görünmez). */
+  businessActive?: boolean;
+};
+export type AuthResponse = { token: string; user: AuthUser };
+
+/** Pilot ilçeler; işletme kaydında konum alınamazsa ilçe merkezi kullanılır. */
+export const PILOT_DISTRICTS: Record<string, { lat: number; lng: number }> = {
+  Beyoğlu: { lat: 41.0369, lng: 28.9850 },
+  Fatih: { lat: 41.0186, lng: 28.9497 },
+};
+
 export const createDonationSchema = z.object({
   businessId: z.string().min(1),
   units: z.number().int().min(1).max(20),

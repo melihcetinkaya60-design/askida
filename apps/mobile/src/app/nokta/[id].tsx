@@ -5,8 +5,10 @@ import { CATEGORY_LABELS, formatTRY, totalAvailable, untilLabel, upperTr, type B
 
 import { Brand } from '@/constants/theme';
 import { api, getBusiness, uuid } from '@/lib/api';
+import { useAuth } from '@/lib/auth';
 
 export default function Nokta() {
+  const { token } = useAuth();
   const { id } = useLocalSearchParams<{ id: string }>();
   const [b, setB] = useState<BusinessSummary | null>(null);
   const [units, setUnits] = useState(1);
@@ -22,11 +24,10 @@ export default function Nokta() {
     if (!b) return;
     setSending(true);
     try {
-      // TODO: Girişli kullanıcıda Authorization başlığı eklenecek (bağış geçmişi, rozetler).
       await api('/donations', {
         method: 'POST',
         body: JSON.stringify({ businessId: b.id, units, idempotencyKey: key.current }),
-      });
+      }, token);
       key.current = uuid();
       setStatus({ ok: true, text: `Teşekkürler! ${units} adet askıya bırakıldı.` });
       setB(await getBusiness(b.id));

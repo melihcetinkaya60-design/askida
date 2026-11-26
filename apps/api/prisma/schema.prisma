@@ -36,8 +36,12 @@ enum DonationStatus {
 model User {
   id           String     @id @default(cuid())
   name         String
-  email        String     @unique
-  passwordHash String
+  email        String?    @unique
+  passwordHash String?
+  /// E.164 (+905321234567).
+  phone        String?    @unique
+  appleSub     String?    @unique
+  googleSub    String?    @unique
   role         Role       @default(DONOR)
   businessId   String?
   business     Business?  @relation(fields: [businessId], references: [id])
@@ -146,4 +150,17 @@ model Redemption {
 
   @@index([businessId, createdAt])
   @@index([beneficiaryId, createdAt])
+}
+
+/// Telefonla giriş için tek kullanımlık kod. Kod düz metin saklanmaz (HMAC).
+model OtpCode {
+  id         String    @id @default(cuid())
+  phone      String
+  codeHash   String
+  expiresAt  DateTime
+  attempts   Int       @default(0)
+  consumedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@index([phone, createdAt])
 }
