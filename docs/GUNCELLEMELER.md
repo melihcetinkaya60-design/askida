@@ -4,6 +4,11 @@ Projede yapılan her değişiklik en yeni üstte olacak şekilde buraya yazılı
 
 ## 26 Kasım 2026
 
+### 16:58 · Dokümanlar proje klasöründe
+- Rakip analizi raporu `docs/rakip-analizi.md` olarak kaydedildi (hangi maddenin yapıldığı işaretli).
+- `docs/KOD-DOKUMU.md`: her commit'te değişen dosyaların dökümü; `scripts/kod-dokumu.sh` ile her commit'ten sonra yenilenir.
+- Tüm dokümanlar `~/Masaüstü/askıda/docs/` altında: GUNCELLEMELER.md, KOD-DOKUMU.md, rakip-analizi.md, ozellikler/, proje-ozeti.md, yol-haritasi.md.
+
 ### Sürüyor: Şeffaflık ve güven özellikleri
 Rakip raporunun (Askıda: Benzer uygulamalar ve farklılaşma önerileri) 1, 2, 4, 5 ve 7. eksikleri ile "Bağışım nerede", şeffaflık sayacı ve gönüllülük sertifikası önerileri. Tasarım: [docs/ozellikler/seffaflik-ve-takip-spec.md](ozellikler/seffaflik-ve-takip-spec.md).
 
