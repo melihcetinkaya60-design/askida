@@ -16,6 +16,7 @@ import { Brand } from '@/constants/theme';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { dateLabel, dateTimeLabel } from '@/lib/format';
+import { copy } from '@/constants/copy';
 
 const STATE_COLORS: Record<DonationState, { bg: string; fg: string }> = {
   ASKIDA: { bg: '#fff3bf', fg: '#8a6d00' },
@@ -52,7 +53,7 @@ export default function Bagislarim() {
   if (!user) {
     return (
       <FormScreen>
-        <Text style={formStyles.text}>Bağışlarını görmek için giriş yap.</Text>
+        <Text style={formStyles.text}>{copy.myDonationsLoggedOut}</Text>
         <Button title="Giriş yap" onPress={() => router.replace('/giris/kullanici')} />
       </FormScreen>
     );
@@ -75,7 +76,7 @@ export default function Bagislarim() {
         </Text>
       </View>
 
-      <SectionTitle>Bağışım nerede</SectionTitle>
+      <SectionTitle>{copy.whereIsIt}</SectionTitle>
       {impact.items.length === 0 ? (
         <Text style={formStyles.text}>Henüz ulaşan bir askın yok. Ulaştığında burada görünür.</Text>
       ) : (
@@ -96,8 +97,8 @@ export default function Bagislarim() {
         </View>
       )}
 
-      <SectionTitle>Bağışlarım</SectionTitle>
-      {donations.items.length === 0 && <Text style={formStyles.text}>Henüz bağışın yok.</Text>}
+      <SectionTitle>{copy.myDonations}</SectionTitle>
+      {donations.items.length === 0 && <Text style={formStyles.text}>{copy.noDonations}</Text>}
       {donations.items.map((d) => {
         const c = STATE_COLORS[d.state];
         return (

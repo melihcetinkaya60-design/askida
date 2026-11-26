@@ -218,13 +218,15 @@ model Certificate {
   id          String   @id @default(cuid())
   /// 10 karakter, karışmayan harf/rakam; herkese açık doğrulama anahtarı.
   code        String   @unique
-  userId      String
-  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId      String?
+  user        User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
   displayName String
   totalUnits  Int
   usedUnits   Int
   districts   String[]
   issuedAt    DateTime @default(now())
+  /// Hesap silinince doldurulur; herkese açık sayfa "iptal edildi" gösterir.
+  revokedAt   DateTime?
 
   @@index([userId, issuedAt])
 }
@@ -243,8 +245,9 @@ model Reservation {
   /// Teslim kodu kapsamı için ilanın işletmesi (denormalize; sorguları basitleştirir).
   businessId      String
   business        Business          @relation(fields: [businessId], references: [id])
-  userId          String
-  user            User              @relation(fields: [userId], references: [id])
+  /// Hesap silinince boşalır (muhasebe kaydı kalır).
+  userId          String?
+  user            User?             @relation(fields: [userId], references: [id], onDelete: SetNull)
   quantity        Int
   amountKurus     Int
   commissionKurus Int

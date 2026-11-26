@@ -398,6 +398,8 @@ export type CertificatePublic = {
   usedUnits: number;
   districts: string[];
   issuedAt: string;
+  /** Hesap silindiği için iptal edilmiş sertifika. */
+  revoked?: boolean;
 };
 
 export type ReservationStatus = "PAID" | "PICKED_UP" | "CANCELLED";

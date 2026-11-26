@@ -17,6 +17,18 @@ export default async function CertificatePage({ params }: { params: Promise<{ co
     throw e;
   }
 
+  if (cert.revoked) {
+    return (
+      <section className="mx-auto max-w-md px-5 py-16 text-center">
+        <p className="text-xl font-bold"><span className="text-brand">●</span> Askıda</p>
+        <h1 className="mt-6 text-2xl font-bold">Bu sertifika iptal edildi</h1>
+        <p className="mt-2 text-sm text-ink/60">
+          Sertifika sahibi hesabını sildiği için <span className="font-mono">{cert.code}</span> kodlu sertifika artık geçerli değil.
+        </p>
+      </section>
+    );
+  }
+
   const h = await headers();
   const host = h.get("x-forwarded-host") ?? h.get("host") ?? "localhost:3000";
   const proto = h.get("x-forwarded-proto") ?? (host.startsWith("localhost") ? "http" : "https");

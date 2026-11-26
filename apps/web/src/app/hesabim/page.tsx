@@ -19,6 +19,10 @@ export default function HesabimPage() {
   const [reservations, setReservations] = useState<ReservationItem[]>([]);
   const [certMsg, setCertMsg] = useState("");
   const [certBusy, setCertBusy] = useState(false);
+  const [delOpen, setDelOpen] = useState(false);
+  const [delText, setDelText] = useState("");
+  const [delBusy, setDelBusy] = useState(false);
+  const [delMsg, setDelMsg] = useState("");
 
   useEffect(() => {
     if (!loading && !user) router.replace("/giris?next=/hesabim");
@@ -63,6 +67,20 @@ export default function HesabimPage() {
       setCertMsg(e instanceof Error ? e.message : "Sertifika oluşturulamadı");
     } finally {
       setCertBusy(false);
+    }
+  }
+
+  async function deleteAccount() {
+    if (!token) return;
+    setDelBusy(true);
+    setDelMsg("");
+    try {
+      await api("/me", { method: "DELETE", token, body: JSON.stringify({ confirm: "SİL" }) });
+      signOut();
+      router.replace("/");
+    } catch (e) {
+      setDelMsg(e instanceof Error ? e.message : "Hesap silinemedi");
+      setDelBusy(false);
     }
   }
 
@@ -175,6 +193,54 @@ export default function HesabimPage() {
       >
         Çıkış yap
       </button>
+
+      <button
+        onClick={() => { setDelOpen(true); setDelText(""); setDelMsg(""); }}
+        className="mt-3 w-full rounded-full py-3 text-sm font-semibold text-red-600 hover:bg-red-50"
+      >
+        Hesabımı sil
+      </button>
+
+      {delOpen && (
+        <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-5">
+          <div className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-xl">
+            <h2 className="text-lg font-bold">Hesabını silmek istiyor musun?</h2>
+            <p className="mt-2 text-sm text-ink/70">
+              Kişisel bilgilerin, bildirimlerin ve sertifikaların silinir; sertifikaların iptal edilir. Bağış kayıtları
+              muhasebe gereği kimliksiz olarak saklanır. Bu işlem geri alınamaz.
+              {biz && " İşletme hesapları destek üzerinden silinir: destek@askida.app"}
+            </p>
+            {!biz && (
+              <>
+                <label className="mt-4 block text-sm">
+                  Onaylamak için <b>SİL</b> yaz
+                  <input
+                    value={delText}
+                    onChange={(e) => setDelText(e.target.value)}
+                    className="mt-1 w-full rounded-lg border border-ink/20 px-3 py-2"
+                    autoFocus
+                  />
+                </label>
+                {delMsg && <p className="mt-2 text-sm text-red-600">{delMsg}</p>}
+              </>
+            )}
+            <div className="mt-5 flex gap-2">
+              <button onClick={() => setDelOpen(false)} className="flex-1 rounded-full border border-ink/20 py-2 font-semibold hover:bg-ink/5">
+                Vazgeç
+              </button>
+              {!biz && (
+                <button
+                  onClick={deleteAccount}
+                  disabled={delText !== "SİL" || delBusy}
+                  className="flex-1 rounded-full bg-red-600 py-2 font-semibold text-white disabled:opacity-40"
+                >
+                  {delBusy ? "Siliniyor…" : "Hesabı sil"}
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </section>
   );
 }

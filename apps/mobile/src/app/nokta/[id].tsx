@@ -17,6 +17,7 @@ import {
 import { Brand } from '@/constants/theme';
 import { api, getBusiness, uuid } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
+import { copy } from '@/constants/copy';
 
 export default function Nokta() {
   const { token, user } = useAuth();
@@ -72,7 +73,7 @@ export default function Nokta() {
       setStatus({ ok: true, text: `Teşekkürler! ${units} adet askıya bırakıldı.` });
       setB(await getBusiness(b.id));
     } catch (e) {
-      setStatus({ ok: false, text: e instanceof Error ? e.message : 'Bağış yapılamadı' });
+      setStatus({ ok: false, text: e instanceof Error ? e.message : copy.failed });
     } finally {
       setSending(false);
     }
@@ -166,12 +167,13 @@ export default function Nokta() {
           </View>
         ))}
         <View style={styles.listRow}>
-          <Text style={styles.listTitle}>Bağışla askıda</Text>
+          <Text style={styles.listTitle}>{copy.poolRow}</Text>
           <Text style={styles.meta}>{b.balanceUnits}</Text>
         </View>
       </View>
 
-      <Text style={styles.section}>Askıya bırak · birim {formatTRY(b.unitPriceKurus)}</Text>
+      <Text style={styles.section}>{copy.buyHeadingWithPrice(b.category, formatTRY(b.unitPriceKurus))}</Text>
+      {copy.explanation(b.category) && <Text style={styles.note}>{copy.explanation(b.category)}</Text>}
       <View style={styles.row}>
         {[1, 2, 3, 5].map((n) => (
           <Pressable key={n} onPress={() => setUnits(n)} style={[styles.pill, units === n && styles.pillOn]}>
@@ -180,7 +182,7 @@ export default function Nokta() {
         ))}
       </View>
       <Pressable onPress={donate} disabled={sending} style={[styles.button, sending && { opacity: 0.6 }]}>
-        <Text style={styles.buttonText}>{sending ? 'Gönderiliyor…' : `${formatTRY(b.unitPriceKurus * units)} bağışla`}</Text>
+        <Text style={styles.buttonText}>{sending ? 'Gönderiliyor…' : copy.payButton(formatTRY(b.unitPriceKurus * units))}</Text>
       </Pressable>
       <Text style={styles.note}>{commissionText(b.unitPriceKurus * units)}</Text>
       <View style={styles.consentRow}>
@@ -198,7 +200,7 @@ export default function Nokta() {
       {status && <Text style={[styles.status, status.ok ? styles.ok : styles.err]}>{status.text}</Text>}
       {donated && user && (
         <Pressable onPress={() => router.push('/bagislarim')}>
-          <Text style={styles.linkText}>Bağışını takip et →</Text>
+          <Text style={styles.linkText}>{copy.track}</Text>
         </Pressable>
       )}
     </ScrollView>

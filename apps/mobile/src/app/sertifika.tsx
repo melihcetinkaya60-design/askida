@@ -8,6 +8,7 @@ import { Brand } from '@/constants/theme';
 import { api, WEB_URL } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { dateLabel } from '@/lib/format';
+import { copy } from '@/constants/copy';
 
 export default function Sertifika() {
   const { token } = useAuth();
@@ -46,7 +47,7 @@ export default function Sertifika() {
   return (
     <FormScreen>
       <Text style={formStyles.text}>
-        Bağışlarının anlık durumuyla bir gönüllülük sertifikası oluştur. Yalnızca adının kısaltması ve sayılar yer alır.
+        {copy.certIntro}
       </Text>
       <Button title="Sertifika oluştur" onPress={create} busy={busy} />
       <ErrorText>{error}</ErrorText>

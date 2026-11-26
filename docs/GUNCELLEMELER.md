@@ -4,6 +4,16 @@ Projede yapılan her değişiklik en yeni üstte olacak şekilde buraya yazılı
 
 ## 26 Kasım 2026
 
+### 17:25 · iOS hazırlıkları (yayına gönderilmedi, hazır bekliyor)
+- **Expo Go pilotu:** API, Expo ve web arka plan servisi olarak çalışıyor (`systemctl --user status askida-api askida-metro askida-web`; bilgisayar yeniden başlayınca yeniden başlatılmalı). iPhone'dan bağlanmak için `docs/ios/expo-go-baglanti-qr.png`.
+- **Araştırma:** `docs/ios-arastirma.md` — App Store kuralları (3.2.2 bağış riski, 3.1.3(e) fiziksel ürün), 2860 sayılı Kanun, iOS iyileştirmeleri, Expo Go sınırları, TestFlight yolu.
+- **Uygulama yapılandırması:** paket kimliği `app.askida`, Türkçe konum/kamera izin metinleri (yalnızca kullanım sırasında konum), Apple ile giriş ayarı, yeni Askıda ikonu (turuncu zemin, beyaz askı ve kalp) ve açılış ekranı, `eas.json` derleme profilleri (development/preview/production), `expo-dev-client`.
+- **iOS ödeme dili:** iOS'ta "bağış" yerine "Askıya porsiyon/ürün al", "{tutar} öde, askıya bırak", "Askılarım", "Satın alma makbuzu".
+- **Hesap silme (Apple zorunluluğu):** web ve mobilde "Hesabımı sil" (SİL yazarak onay). Ödeme kayıtları anonimleştirilir, sertifikalar iptal edilir. İşletme hesapları destek üzerinden silinir. Apple jetonu iptali için yer hazır (gerçek Apple girişi açılınca).
+- **Güvenlik:** silinmiş hesabın eski oturumu artık geçersiz; işletme yetkisi her istekte veritabanından kontrol ediliyor.
+- **Mağaza dokümanları (`docs/ios/`):** App Store metinleri (TR + EN), gizlilik etiketi ve gizlilik politikası taslağı, Apple inceleme notları, adım adım TestFlight kontrol listesi.
+- **Yol haritası:** iOS pilot sonrası (Wallet kartı, kilit ekranı geri sayımı, widget, App Clip, gerçek push, Universal Links, Apple Pay).
+
 ### 16:58 · Dokümanlar proje klasöründe
 - Rakip analizi raporu `docs/rakip-analizi.md` olarak kaydedildi (hangi maddenin yapıldığı işaretli).
 - `docs/KOD-DOKUMU.md`: her commit'te değişen dosyaların dökümü; `scripts/kod-dokumu.sh` ile her commit'ten sonra yenilenir.

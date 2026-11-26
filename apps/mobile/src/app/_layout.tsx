@@ -3,6 +3,7 @@ import { useColorScheme } from 'react-native';
 
 import { Brand } from '@/constants/theme';
 import { AuthProvider } from '@/lib/auth';
+import { copy } from '@/constants/copy';
 
 export default function RootLayout() {
   const colorScheme = useColorScheme();
@@ -13,14 +14,14 @@ export default function RootLayout() {
         <Stack.Screen name="index" options={{ title: 'Askıda' }} />
         <Stack.Screen name="explore" options={{ title: 'Nasıl çalışır?' }} />
         <Stack.Screen name="tara" options={{ title: 'QR okut' }} />
-        <Stack.Screen name="nokta/[id]" options={{ title: 'Bağış noktası' }} />
+        <Stack.Screen name="nokta/[id]" options={{ title: copy.pointTitle }} />
         <Stack.Screen name="giris/index" options={{ title: 'Giriş yap' }} />
-        <Stack.Screen name="giris/kullanici" options={{ title: 'Bağışçı girişi' }} />
+        <Stack.Screen name="giris/kullanici" options={{ title: copy.donorLogin }} />
         <Stack.Screen name="giris/isletme" options={{ title: 'İşletme girişi' }} />
         <Stack.Screen name="giris/isletme-kayit" options={{ title: 'İşletme kaydı' }} />
         <Stack.Screen name="hesabim" options={{ title: 'Hesabım' }} />
-        <Stack.Screen name="bagislarim" options={{ title: 'Bağışlarım' }} />
-        <Stack.Screen name="makbuz/[id]" options={{ title: 'Makbuz' }} />
+        <Stack.Screen name="bagislarim" options={{ title: copy.myDonations }} />
+        <Stack.Screen name="makbuz/[id]" options={{ title: copy.receiptTitle }} />
         <Stack.Screen name="bildirimler" options={{ title: 'Bildirimler' }} />
         <Stack.Screen name="rezervasyonlarim" options={{ title: 'Rezervasyonlarım' }} />
         <Stack.Screen name="sertifika" options={{ title: 'Gönüllülük sertifikası' }} />

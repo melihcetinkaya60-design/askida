@@ -47,8 +47,20 @@
 **Finansman notu:** 250.000 TL hibe/yatırım hedefi; başvurulacak kaynaklar: TÜBİTAK 2209-A,
 İNOTEK/Teknopark, KOSGEB.
 
+## iOS — pilot sonrası
+
+Önkoşul: Apple Developer hesabı, EAS development build (Expo Go'da çalışmaz). Ayrıntı: [ios-arastirma.md](ios-arastirma.md), [ios/testflight-kontrol-listesi.md](ios/testflight-kontrol-listesi.md).
+
+- [ ] **Gerçek push bildirimleri** (expo-notifications + APNs): "Ürünün ulaştı" ve rezervasyon hatırlatması şeffaflığın asıl geri bildirim kanalı; şimdi yalnızca uygulama içi liste var.
+- [ ] **Universal Links** (`askida.app/q/<slug>`, apple-app-site-association): kapıdaki QR uygulama kuruluysa uygulamayı açar; App Clip'in de önkoşulu.
+- [ ] **Apple Wallet pass** (teslim kodu ve sertifika): kod çevrimdışı ve kilit ekranından erişilir, sertifika paylaşılabilir.
+- [ ] **Live Activity / kilit ekranı geri sayımı** (son saat rezervasyonu): teslim kodu ve kalan süre hep görünür, dönüşümü artırır.
+- [ ] **Ana ekran widget'ı** ("Yakınımda X askıda"): tekrar kullanım ve görünürlük.
+- [ ] **Apple Pay:** tek dokunuşla ödeme, dönüşüm; iyzico/PayTR desteği yazılı teyit istiyor.
+- [ ] **App Clip** (kapı QR'ı, en son): kurulumsuz bırakma akışı en güçlüsü ama Expo'da resmi yolu yok, riskli; Universal Links ve gerçek kullanım verisi sonrası.
+
 ## Teknik
 
 - [ ] API testleri (bakiye eşzamanlılığı, kota, idempotency)
 - [ ] CI (GitHub Actions): typecheck + test + web build
-- [ ] Mobil derleme ve mağaza yayını (EAS Build; Apple/Google geliştirici hesapları gerekir)
+- [ ] Mobil derleme ve mağaza yayını (EAS Build; Apple/Google geliştirici hesapları gerekir). iOS adımları: [ios/testflight-kontrol-listesi.md](ios/testflight-kontrol-listesi.md)

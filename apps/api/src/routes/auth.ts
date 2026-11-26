@@ -12,6 +12,7 @@ import {
   type AuthUser,
   type OtpRequestResponse,
 } from "@askida/shared";
+import { z } from "zod";
 import { prisma } from "../db.js";
 import { env } from "../env.js";
 import { hashPassword, verifyPassword } from "../lib/password.js";
@@ -96,6 +97,37 @@ export async function authRoutes(app: FastifyInstance) {
     const user = await prisma.user.findUnique({ where: { id: req.user.sub } });
     if (!user) return reply.code(404).send({ error: "Kullanıcı bulunamadı" });
     return toAuthUser(user);
+  });
+
+  // Hesap silme (App Store 5.1.1(v)). Bağışçı: muhasebe kayıtları anonimleştirilir, kişisel veri silinir.
+  app.delete("/me", { preHandler: app.authenticate }, async (req, reply) => {
+    const body = z.object({ confirm: z.literal("SİL") }).safeParse(req.body);
+    if (!body.success) return reply.code(400).send({ error: "Onay için SİL yazmalısınız" });
+
+    const userId = req.user.sub;
+    const user = await prisma.user.findUnique({ where: { id: userId } });
+    if (!user) return reply.code(404).send({ error: "Kullanıcı bulunamadı" });
+    if (user.role !== "DONOR") {
+      return reply.code(409).send({ error: "İşletme hesapları destek üzerinden silinir: destek@askida.app" });
+    }
+
+    // TODO(yayın öncesi): Sign in with Apple kullanan hesaplarda Apple belirteçleri iptal edilmeli
+    // (App Store gereği). Gerçek girişte Apple refresh token'ı saklanmalı; silmede
+    // https://appleid.apple.com/auth/revoke çağrılmalı (client_secret = ES256 JWT, token_type_hint=refresh_token).
+    // Şu an sosyal giriş mock modunda, gerçek token yok; ağ çağrısı yapılmıyor.
+    if (user.appleSub) {
+      req.log.warn({ userId }, "Apple belirteç iptali beklemede (mock mod, TODO)");
+    }
+
+    await prisma.$transaction([
+      prisma.donation.updateMany({ where: { donorId: userId }, data: { donorId: null } }),
+      prisma.reservation.updateMany({ where: { userId }, data: { userId: null } }),
+      prisma.certificate.updateMany({ where: { userId }, data: { userId: null, revokedAt: new Date() } }),
+      prisma.notification.deleteMany({ where: { userId } }),
+      ...(user.phone ? [prisma.otpCode.deleteMany({ where: { phone: user.phone } })] : []),
+      prisma.user.delete({ where: { id: userId } }),
+    ]);
+    return reply.code(204).send();
   });
 
   // ---- Telefon + SMS kodu ----

@@ -8,12 +8,13 @@ import { Brand } from '@/constants/theme';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { dateTimeLabel } from '@/lib/format';
+import { copy } from '@/constants/copy';
 
 const STATUS_LABELS: Record<Receipt['status'], string> = { PENDING: 'Beklemede', PAID: 'Ödendi', FAILED: 'Başarısız' };
 
 function receiptText(r: Receipt): string {
   return [
-    'Askıda bağış makbuzu',
+    copy.receiptText,
     `İşletme: ${r.businessName} (${r.district})`,
     `Kategori: ${CATEGORY_LABELS[r.category]}`,
     `Tarih: ${dateTimeLabel(r.paidAt ?? r.createdAt)}`,

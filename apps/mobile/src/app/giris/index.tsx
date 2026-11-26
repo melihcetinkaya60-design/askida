@@ -2,6 +2,7 @@ import { Pressable, StyleSheet, Text } from 'react-native';
 import { router } from 'expo-router';
 
 import { FormScreen, formStyles } from '@/components/form';
+import { copy } from '@/constants/copy';
 import { Brand } from '@/constants/theme';
 
 export default function GirisSecim() {
@@ -11,12 +12,12 @@ export default function GirisSecim() {
       <Text style={formStyles.text}>Nasıl devam etmek istersin?</Text>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel="Bağış yapmak istiyorum"
+        accessibilityLabel={copy.loginChoice}
         style={styles.card}
         onPress={() => router.push('/giris/kullanici')}
       >
         <Text style={styles.emoji}>🤝</Text>
-        <Text style={styles.cardTitle}>Bağış yapmak istiyorum</Text>
+        <Text style={styles.cardTitle}>{copy.loginChoice}</Text>
         <Text style={styles.cardText}>Giriş yap ya da kayıt ol, askıya bırak.</Text>
       </Pressable>
       <Pressable

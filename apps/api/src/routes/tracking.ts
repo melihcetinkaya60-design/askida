@@ -34,6 +34,7 @@ const toPublicCert = (c: {
   usedUnits: number;
   districts: string[];
   issuedAt: Date;
+  revokedAt?: Date | null;
 }): CertificatePublic => ({
   code: c.code,
   displayName: c.displayName,
@@ -41,6 +42,7 @@ const toPublicCert = (c: {
   usedUnits: c.usedUnits,
   districts: c.districts,
   issuedAt: c.issuedAt.toISOString(),
+  ...(c.revokedAt && { revoked: true }),
 });
 
 export async function trackingRoutes(app: FastifyInstance) {

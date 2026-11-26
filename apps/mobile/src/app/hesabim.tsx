@@ -1,19 +1,20 @@
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import type { NotificationsResponse, Role } from '@askida/shared';
 
-import { Button, FormScreen, formStyles } from '@/components/form';
+import { Button, ErrorText, FormScreen, formStyles } from '@/components/form';
+import { copy } from '@/constants/copy';
 import { Brand } from '@/constants/theme';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 
-const ROLE_LABELS: Record<Role, string> = {
-  DONOR: 'Bağışçı',
+const ROLE_LABELS = (): Record<Role, string> => ({
+  DONOR: copy.donorRole,
   BUSINESS_OWNER: 'İşletme sahibi',
   CASHIER: 'Kasiyer',
   ADMIN: 'Yönetici',
-};
+});
 
 type PanelSummary = { business: { name: string; balanceUnits: number } };
 
@@ -23,6 +24,10 @@ export default function Hesabim() {
   const [donationCount, setDonationCount] = useState<number | null>(null);
   const [unread, setUnread] = useState(0);
   const [note, setNote] = useState<string | null>(null);
+  const [delOpen, setDelOpen] = useState(false);
+  const [delText, setDelText] = useState('');
+  const [delBusy, setDelBusy] = useState(false);
+  const [delError, setDelError] = useState<string | null>(null);
 
   const isBusiness = user?.role === 'BUSINESS_OWNER' || user?.role === 'CASHIER';
   const isDonor = user?.role === 'DONOR';
@@ -69,13 +74,13 @@ export default function Hesabim() {
       <View style={styles.card}>
         {user.email && <Row k="E-posta" v={user.email} />}
         {user.phone && <Row k="Telefon" v={user.phone} />}
-        <Row k="Rol" v={ROLE_LABELS[user.role]} />
-        {isDonor && donationCount !== null && <Row k="Bağış sayısı" v={String(donationCount)} />}
+        <Row k="Rol" v={ROLE_LABELS()[user.role]} />
+        {isDonor && donationCount !== null && <Row k={copy.countRow} v={String(donationCount)} />}
       </View>
 
       {isDonor && (
         <View style={styles.card}>
-          <NavRow label="Bağışlarım" href="/bagislarim" />
+          <NavRow label={copy.myDonations} href="/bagislarim" />
           <NavRow label="Bildirimler" href="/bildirimler" badge={unread} />
           <NavRow label="Rezervasyonlarım" href="/rezervasyonlarim" />
           <NavRow label="Gönüllülük sertifikası" href="/sertifika" />
@@ -100,6 +105,62 @@ export default function Hesabim() {
           router.back();
         }}
       />
+
+      <Pressable accessibilityRole="button" accessibilityLabel="Hesabımı sil" onPress={() => { setDelOpen((v) => !v); setDelText(''); setDelError(null); }}>
+        <Text style={styles.danger}>Hesabımı sil</Text>
+      </Pressable>
+      {delOpen && (
+        <View style={[styles.card, { borderColor: '#f3c4c4' }]}>
+          <Text style={formStyles.text}>
+            {isBusiness
+              ? 'İşletme hesapları destek üzerinden silinir: destek@askida.app'
+              : 'Kişisel bilgilerin ve bildirimlerin silinir, sertifikaların iptal edilir. Satın alma kayıtları muhasebe gereği kimliksiz saklanır. Bu işlem geri alınamaz. Onaylamak için aşağıya SİL yaz.'}
+          </Text>
+          {!isBusiness && (
+            <>
+              <TextInput
+                value={delText}
+                onChangeText={setDelText}
+                autoCapitalize="characters"
+                autoCorrect={false}
+                placeholder="SİL"
+                accessibilityLabel="Silme onayı"
+                style={styles.input}
+              />
+              <ErrorText>{delError}</ErrorText>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Hesabı kalıcı olarak sil"
+                disabled={delText !== 'SİL' || delBusy}
+                onPress={() =>
+                  Alert.alert('Hesabın silinsin mi?', 'Bu işlem geri alınamaz.', [
+                    { text: 'Vazgeç', style: 'cancel' },
+                    {
+                      text: 'Hesabı sil',
+                      style: 'destructive',
+                      onPress: async () => {
+                        setDelBusy(true);
+                        setDelError(null);
+                        try {
+                          await api('/me', { method: 'DELETE', body: JSON.stringify({ confirm: 'SİL' }) }, token);
+                          await signOut();
+                          router.back();
+                        } catch (e) {
+                          setDelError(e instanceof Error ? e.message : 'Hesap silinemedi');
+                          setDelBusy(false);
+                        }
+                      },
+                    },
+                  ])
+                }
+                style={[styles.delBtn, (delText !== 'SİL' || delBusy) && { opacity: 0.5 }]}
+              >
+                {delBusy ? <ActivityIndicator color="#fff" /> : <Text style={styles.delText}>Hesabı kalıcı olarak sil</Text>}
+              </Pressable>
+            </>
+          )}
+        </View>
+      )}
     </FormScreen>
   );
 }
@@ -129,6 +190,10 @@ const styles = StyleSheet.create({
   card: { backgroundColor: '#fff', borderRadius: 16, borderWidth: 1, borderColor: '#eee', padding: 16, gap: 10 },
   row: { flexDirection: 'row', justifyContent: 'space-between', gap: 12 },
   nav: { color: Brand.primary, fontSize: 15, fontWeight: '600', paddingVertical: 4 },
+  danger: { color: '#c62828', fontSize: 15, fontWeight: '600', textAlign: 'center', paddingVertical: 8 },
+  input: { borderWidth: 1, borderColor: '#ddd', borderRadius: 10, padding: 12, fontSize: 16, color: Brand.ink },
+  delBtn: { backgroundColor: '#c62828', borderRadius: 12, paddingVertical: 14, alignItems: 'center' },
+  delText: { color: '#fff', fontWeight: '700', fontSize: 15 },
   k: { color: Brand.muted, fontSize: 14 },
   v: { color: Brand.ink, fontSize: 14, fontWeight: '600', flexShrink: 1, textAlign: 'right' },
 });
