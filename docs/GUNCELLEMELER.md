@@ -9,6 +9,22 @@ Projede yapılan her değişiklik en yeni üstte olacak şekilde buraya yazılı
 - `docs/KOD-DOKUMU.md`: her commit'te değişen dosyaların dökümü; `scripts/kod-dokumu.sh` ile her commit'ten sonra yenilenir.
 - Tüm dokümanlar `~/Masaüstü/askıda/docs/` altında: GUNCELLEMELER.md, KOD-DOKUMU.md, rakip-analizi.md, ozellikler/, proje-ozeti.md, yol-haritasi.md.
 
+### 17:10 · Şeffaflık ve takip özellikleri
+Rakip raporunun 1, 2, 4, 5 ve 7. eksikleri ile "Bağışım nerede", şeffaflık sayacı ve gönüllülük sertifikası önerileri. Tasarım: [docs/ozellikler/seffaflik-ve-takip-spec.md](ozellikler/seffaflik-ve-takip-spec.md).
+- **Bağışım nerede:** kasiyer bağış bakiyesinden düştüğünde en eski bağış kullanılır (FIFO) ve bağışçıya uygulama içi bildirim gider ("Bıraktığın 1 porsiyon bugün 17:02'de Fatih'te bir kişiye ulaştı."). Bağışlarım sayfası/ekranı: durum (Askıda / Kısmen kullanıldı / Ulaştı / Aktarıldı), zaman çizelgesi. İhtiyaç sahibi hakkında hiçbir bilgi gösterilmez.
+- **Komisyon şeffaflığı:** bağış ekranında "₺120,00 bağışın ₺112,80 tutarı doğrudan işletmeye gider; ₺7,20 (%6) platformun işletim gideridir." İşletme ve kapı QR sayfasında herkese açık sayaç: bırakılan, ulaşan, şu an askıda (porsiyon/giyim ayrı).
+- **Belgeler:** her bağış için yazdırılabilir makbuz; doğrulama kodlu ve QR'lı Gönüllülük Sertifikası, herkese açık `/sertifika/[kod]` sayfası. (Kurumsal aylık rapor pilot sonrasına.)
+- **Son saat iki aşamalı akış:** işletmenin fazla ürünü önce ücretsiz askıda; seçtiği süre kala (30/60/90/120 dk) indirimli satışa geçer. Müşteri rezerve eder, 6 haneli teslim koduyla alır; panelde "Son saat satışları" ve günlük indirimli satış geliri. Harita ve listelerde "Ücretsiz askıda" / "Son saat indirimli" rozetleri.
+- **Bakiye havuzu:** 30 gün kullanılmayan bakiye, bağışçının izniyle (varsayılan açık) aynı kategoride 3 km içindeki en yoğun işletmeye aktarılır; bağışçı ve iki işletme bilgilendirilir. `pnpm --filter @askida/api pool:run [--dry-run]`.
+- **Testler:** `pnpm --filter @askida/api test` (havuz kuralları, Türkçe ekler) 6/6 geçiyor.
+- **Türkçe:** ilçe ekleri ("Fatih'te", "Beyoğlu'da") ve sayı ekleri ("2'si", "3'ü", "40'ı") kurala bağlandı.
+- **İnceleme sonucu düzeltmeler:** rezervasyon–işletme veritabanı bağlantısı sıkılaştırıldı; bağış komisyonu cümlesi eksiz yazıldı.
+
+### 16:58 · Dokümanlar proje klasöründe
+- Rakip analizi raporu `docs/rakip-analizi.md` olarak kaydedildi (hangi maddenin yapıldığı işaretli).
+- `docs/KOD-DOKUMU.md`: her commit'te değişen dosyaların dökümü; `scripts/kod-dokumu.sh` ile her commit'ten sonra yenilenir.
+- Tüm dokümanlar `~/Masaüstü/askıda/docs/` altında: GUNCELLEMELER.md, KOD-DOKUMU.md, rakip-analizi.md, ozellikler/, proje-ozeti.md, yol-haritasi.md.
+
 ### Sürüyor: Şeffaflık ve güven özellikleri
 Rakip raporunun (Askıda: Benzer uygulamalar ve farklılaşma önerileri) 1, 2, 4, 5 ve 7. eksikleri ile "Bağışım nerede", şeffaflık sayacı ve gönüllülük sertifikası önerileri. Tasarım: [docs/ozellikler/seffaflik-ve-takip-spec.md](ozellikler/seffaflik-ve-takip-spec.md).
 

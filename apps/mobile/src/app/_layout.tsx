@@ -19,6 +19,11 @@ export default function RootLayout() {
         <Stack.Screen name="giris/isletme" options={{ title: 'İşletme girişi' }} />
         <Stack.Screen name="giris/isletme-kayit" options={{ title: 'İşletme kaydı' }} />
         <Stack.Screen name="hesabim" options={{ title: 'Hesabım' }} />
+        <Stack.Screen name="bagislarim" options={{ title: 'Bağışlarım' }} />
+        <Stack.Screen name="makbuz/[id]" options={{ title: 'Makbuz' }} />
+        <Stack.Screen name="bildirimler" options={{ title: 'Bildirimler' }} />
+        <Stack.Screen name="rezervasyonlarim" options={{ title: 'Rezervasyonlarım' }} />
+        <Stack.Screen name="sertifika" options={{ title: 'Gönüllülük sertifikası' }} />
       </Stack>
       </AuthProvider>
     </ThemeProvider>

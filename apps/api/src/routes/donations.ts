@@ -1,5 +1,12 @@
 import type { FastifyInstance } from "fastify";
-import { commissionKurus, createDonationSchema } from "@askida/shared";
+import {
+  commissionBreakdown,
+  commissionKurus,
+  createDonationSchema,
+  donationState,
+  type DonationListItem,
+  type Receipt,
+} from "@askida/shared";
 import { prisma } from "../db.js";
 import { mockProvider, type PaymentProvider } from "../payments/provider.js";
 
@@ -14,7 +21,7 @@ export async function donationRoutes(app: FastifyInstance) {
   app.post("/donations", async (req, reply) => {
     const body = createDonationSchema.safeParse(req.body);
     if (!body.success) return reply.code(400).send({ error: "Geçersiz bağış", details: body.error.flatten() });
-    const { businessId, units, idempotencyKey } = body.data;
+    const { businessId, units, idempotencyKey, poolConsent } = body.data;
 
     // Token varsa bağışçıyı bağla; yoksa anonim bağış.
     let donorId: string | null = null;
@@ -48,6 +55,7 @@ export async function donationRoutes(app: FastifyInstance) {
         commissionKurus: commissionKurus(amountKurus),
         paymentProvider: payments.name,
         idempotencyKey,
+        poolConsent,
       },
     });
 
@@ -67,7 +75,7 @@ export async function donationRoutes(app: FastifyInstance) {
     const [paid] = await prisma.$transaction([
       prisma.donation.update({
         where: { id: donation.id },
-        data: { status: "PAID", paymentRef: result.ref, paidAt: new Date() },
+        data: { status: "PAID", paymentRef: result.ref, paidAt: new Date(), remainingUnits: units },
       }),
       prisma.business.update({ where: { id: businessId }, data: { balanceUnits: { increment: units } } }),
     ]);
@@ -76,13 +84,77 @@ export async function donationRoutes(app: FastifyInstance) {
   });
 
   app.get("/me/donations", { preHandler: app.authenticate }, async (req) => {
-    const items = await prisma.donation.findMany({
+    const rows = await prisma.donation.findMany({
       where: { donorId: req.user.sub, status: "PAID" },
       orderBy: { createdAt: "desc" },
       take: 50,
       include: { business: { select: { name: true, category: true, district: true } } },
     });
-    const totalUnits = items.reduce((s, d) => s + d.units, 0);
+    const ids = rows.map((d) => d.id);
+    // Toplu sorgular (N+1 yok): bağış başına kullanılan birim ve havuz hedefi.
+    const [used, pooled] = ids.length
+      ? await Promise.all([
+          prisma.redemption.groupBy({ by: ["donationId"], where: { donationId: { in: ids } }, _count: { _all: true } }),
+          prisma.donation.findMany({
+            where: { pooledFromId: { in: ids } },
+            select: { pooledFromId: true, business: { select: { name: true } } },
+          }),
+        ])
+      : [[], []];
+    const usedBy = new Map(used.map((u) => [u.donationId, u._count._all]));
+    const pooledBy = new Map(pooled.map((p) => [p.pooledFromId, p.business.name]));
+
+    const items: DonationListItem[] = rows.map((d) => {
+      const usedUnits = usedBy.get(d.id) ?? 0;
+      const pooledTo = pooledBy.get(d.id);
+      return {
+        id: d.id,
+        createdAt: d.createdAt.toISOString(),
+        paidAt: d.paidAt?.toISOString() ?? null,
+        businessId: d.businessId,
+        businessName: d.business.name,
+        district: d.business.district,
+        category: d.business.category,
+        units: d.units,
+        amountKurus: d.amountKurus,
+        commissionKurus: d.commissionKurus,
+        usedUnits,
+        remainingUnits: d.remainingUnits,
+        state: donationState({ units: d.units, usedUnits, remainingUnits: d.remainingUnits, pooled: pooledTo !== undefined }),
+        poolConsent: d.poolConsent,
+        ...(pooledTo !== undefined && { pooledTo }),
+      };
+    });
+    // Havuzdan gelen kayıtlar aynı bağışın devamıdır; toplama çift sayılmasın.
+    const totalUnits = rows.filter((d) => d.pooledFromId === null).reduce((s, d) => s + d.units, 0);
     return { items, totalUnits };
+  });
+
+  // Makbuz: yalnızca kendi bağışı. Başkasının bağışı da "yok" gibi 404 döner (varlık sızdırılmaz).
+  app.get<{ Params: { id: string } }>("/me/donations/:id/receipt", { preHandler: app.authenticate }, async (req, reply) => {
+    const d = await prisma.donation.findFirst({
+      where: { id: req.params.id, donorId: req.user.sub },
+      include: { business: { select: { name: true, category: true, district: true } } },
+    });
+    if (!d) return reply.code(404).send({ error: "Bağış bulunamadı" });
+    const usedUnits = await prisma.redemption.count({ where: { donationId: d.id } });
+    const b = commissionBreakdown(d.amountKurus);
+    const receipt: Receipt = {
+      id: d.id,
+      createdAt: d.createdAt.toISOString(),
+      paidAt: d.paidAt?.toISOString() ?? null,
+      businessName: d.business.name,
+      district: d.business.district,
+      category: d.business.category,
+      units: d.units,
+      amountKurus: d.amountKurus,
+      // Kayıtlı komisyon (havuz aktarımında 0); toBusiness ondan türetilir.
+      commissionKurus: d.commissionKurus,
+      toBusinessKurus: b.amountKurus - d.commissionKurus,
+      usedUnits,
+      remainingUnits: d.remainingUnits,
+      status: d.status,
+    };
+    return receipt;
   });
 }

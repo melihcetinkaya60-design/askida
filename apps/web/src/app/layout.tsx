@@ -15,7 +15,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
     <html lang="tr">
       <body className="min-h-screen bg-cream text-ink antialiased">
         <Providers>
-        <header className="border-b border-ink/10">
+        <header className="border-b border-ink/10 print:hidden">
           <nav className="mx-auto flex max-w-5xl items-center justify-between px-5 py-4">
             <Link href="/" className="text-xl font-bold tracking-tight">
               <span className="text-brand">●</span> Askıda
@@ -24,7 +24,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           </nav>
         </header>
         <main>{children}</main>
-        <footer className="mt-20 border-t border-ink/10 py-8 text-center text-sm text-ink/60">
+        <footer className="mt-20 border-t border-ink/10 py-8 text-center text-sm text-ink/60 print:hidden">
           Askıda · İstanbul pilot (Beyoğlu &amp; Fatih) · Kişisel veriler KVKK kapsamında işlenir.
         </footer>
         </Providers>

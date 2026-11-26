@@ -1,39 +1,17 @@
 import type { FastifyInstance } from "fastify";
-import { Prisma } from "@prisma/client";
-import { BENEFICIARY_DAILY_LIMIT, createListingSchema, redeemSchema, registerBeneficiarySchema } from "@askida/shared";
+import { BENEFICIARY_DAILY_LIMIT, createListingSchema, locativeTr, redeemSchema, registerBeneficiarySchema } from "@askida/shared";
 import { activeListingsWhere } from "./businesses.js";
 import { prisma } from "../db.js";
 import { startOfTodayIstanbul } from "../lib/geo.js";
 import { beneficiaryCode, hashTc } from "../lib/tc.js";
-
-class HttpError extends Error {
-  constructor(public status: number, message: string) {
-    super(message);
-  }
-}
-
-/**
- * Serializable işlemde eşzamanlı iki kasiyer çakışırsa Postgres birini geri çevirir (P2034).
- * Bu beklenen bir durumdur: kısa bekleyip yeniden deneriz.
- */
-async function withSerializableRetry<T>(fn: () => Promise<T>, attempts = 5): Promise<T> {
-  for (let i = 1; ; i++) {
-    try {
-      return await fn();
-    } catch (err) {
-      const conflict = err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2034";
-      if (!conflict || i >= attempts) throw err;
-      await new Promise((r) => setTimeout(r, 20 * i + Math.random() * 30));
-    }
-  }
-}
+import { HttpError, SERIALIZABLE, hhmmIstanbul, withSerializableRetry } from "../lib/tx.js";
 
 export async function businessPanelRoutes(app: FastifyInstance) {
   // Kasiyer ekranı özeti: bakiye, bugünkü kullanım, son işlemler.
   app.get("/panel/summary", { preHandler: app.requireStaff }, async (req) => {
     const businessId = req.user.businessId!;
     const today = startOfTodayIstanbul();
-    const [business, todayRedemptions, recentDonations] = await Promise.all([
+    const [business, todayRedemptions, recentDonations, discountSales] = await Promise.all([
       prisma.business.findUniqueOrThrow({
         where: { id: businessId },
         select: { id: true, name: true, active: true, balanceUnits: true, unitPriceKurus: true, dailyLimitPerPerson: true, qrSlug: true },
@@ -45,8 +23,14 @@ export async function businessPanelRoutes(app: FastifyInstance) {
         take: 20,
         select: { id: true, units: true, amountKurus: true, createdAt: true },
       }),
+      // Bugünkü son saat satışları: ödenmiş + teslim edilmiş, komisyon düşülmüş.
+      prisma.reservation.aggregate({
+        where: { businessId, status: { in: ["PAID", "PICKED_UP"] }, createdAt: { gte: today } },
+        _sum: { amountKurus: true, commissionKurus: true },
+      }),
     ]);
-    return { business, todayRedemptions, recentDonations };
+    const todayDiscountRevenueKurus = (discountSales._sum.amountKurus ?? 0) - (discountSales._sum.commissionKurus ?? 0);
+    return { business, todayRedemptions, recentDonations, todayDiscountRevenueKurus };
   });
 
   /**
@@ -63,6 +47,7 @@ export async function businessPanelRoutes(app: FastifyInstance) {
     try {
       const redemption = await withSerializableRetry(() => prisma.$transaction(
         async (tx) => {
+          let donation: { id: string; donorId: string | null } | null = null;
           let beneficiaryId: string | null = null;
           if (body.data.beneficiaryCode) {
             const ben = await tx.beneficiary.findUnique({ where: { code: body.data.beneficiaryCode.toUpperCase() } });
@@ -89,11 +74,48 @@ export async function businessPanelRoutes(app: FastifyInstance) {
               data: { balanceUnits: { decrement: 1 } },
             });
             if (dec.count === 0) throw new HttpError(409, "Askıda bakiye yok");
+
+            // FIFO: işletmenin en eski, kalan birimi olan ödenmiş bağışından 1 düş.
+            // Koşullu düşüş eşzamanlı çift tüketimi engeller; uygun bağış yoksa (seed bakiyesi) yalnızca bakiye düşer.
+            for (let tries = 0; tries < 3 && !donation; tries++) {
+              const candidate = await tx.donation.findFirst({
+                where: { businessId, status: "PAID", remainingUnits: { gt: 0 } },
+                orderBy: [{ paidAt: "asc" }, { createdAt: "asc" }, { id: "asc" }],
+                select: { id: true, donorId: true },
+              });
+              if (!candidate) break;
+              const taken = await tx.donation.updateMany({
+                where: { id: candidate.id, remainingUnits: { gt: 0 } },
+                data: { remainingUnits: { decrement: 1 } },
+              });
+              if (taken.count === 1) donation = candidate;
+            }
           }
 
-          return tx.redemption.create({ data: { businessId, cashierId, beneficiaryId, listingId } });
+          const created = await tx.redemption.create({
+            data: { businessId, cashierId, beneficiaryId, listingId, donationId: donation?.id ?? null },
+          });
+
+          // Bağışçıya "bağışın ulaştı" bildirimi. İhtiyaç sahibi hakkında hiçbir bilgi yazılmaz.
+          if (donation?.donorId) {
+            const biz = await tx.business.findUniqueOrThrow({
+              where: { id: businessId },
+              select: { district: true, category: true },
+            });
+            const unit = biz.category === "FOOD" ? "1 porsiyon" : "1 giyim ürünü";
+            await tx.notification.create({
+              data: {
+                userId: donation.donorId,
+                type: "DONATION_USED",
+                title: "Bağışın ulaştı",
+                body: `Bıraktığın ${unit} bugün ${hhmmIstanbul(created.createdAt)}'de ${locativeTr(biz.district)} bir kişiye ulaştı.`,
+                data: { donationId: donation.id, businessId, redemptionId: created.id },
+              },
+            });
+          }
+          return created;
         },
-        { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
+        SERIALIZABLE,
       ));
       const { balanceUnits } = await prisma.business.findUniqueOrThrow({
         where: { id: businessId },

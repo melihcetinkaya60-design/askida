@@ -11,10 +11,11 @@ import {
   upperTr,
   type BusinessSummary,
   type Category,
+  type NotificationsResponse,
 } from '@askida/shared';
 
 import { Brand } from '@/constants/theme';
-import { listBusinesses } from '@/lib/api';
+import { api, listBusinesses } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 
 type Coords = { lat: number; lng: number };
@@ -31,6 +32,8 @@ function formatDistance(km: number): string {
   if (km < 1) return `${Math.round(km * 1000)} m`;
   return `${km.toFixed(1).replace('.', ',')} km`;
 }
+
+const hasDiscount = (b: BusinessSummary) => b.listings.some((l) => l.phase === 'DISCOUNT');
 
 const LOCATION_TIMEOUT_MS = 5000;
 
@@ -56,7 +59,8 @@ async function getCoords(): Promise<LocationResult> {
 }
 
 export default function Home() {
-  const { user } = useAuth();
+  const { user, token } = useAuth();
+  const [unread, setUnread] = useState(0);
   const [items, setItems] = useState<BusinessSummary[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
@@ -102,6 +106,20 @@ export default function Home() {
     }, [fetchList, filter]),
   );
 
+  // Okunmamış bildirim sayısı (yalnızca girişliyken).
+  useFocusEffect(
+    useCallback(() => {
+      if (!token) return;
+      let alive = true;
+      api<NotificationsResponse>('/me/notifications', {}, token)
+        .then((r) => alive && setUnread(r.unread))
+        .catch(() => {});
+      return () => {
+        alive = false;
+      };
+    }, [token]),
+  );
+
   const onRefresh = () => {
     setRefreshing(true);
     fetchList(filter, true).finally(() => setRefreshing(false));
@@ -123,6 +141,11 @@ export default function Home() {
                 onPress={() => router.push(user ? '/hesabim' : '/giris')}
               >
                 <Text style={styles.scanText}>{user ? user.name.trim().split(/\s+/)[0] : 'Giriş yap'}</Text>
+                {user && token && unread > 0 && (
+                  <View style={styles.dot}>
+                    <Text style={styles.dotText}>{unread > 9 ? '9+' : unread}</Text>
+                  </View>
+                )}
               </Pressable>
               <Pressable style={styles.scan} onPress={() => router.push('/tara')}>
                 <Text style={styles.scanText}>QR okut</Text>
@@ -176,6 +199,7 @@ export default function Home() {
                 <View style={{ padding: 4 }}>
                   <Text style={styles.name}>{b.name}</Text>
                   <Text style={styles.meta}>{totalAvailable(b)} askıda · Detay →</Text>
+                  {hasDiscount(b) && <Text style={[styles.meta, { color: '#c2410c' }]}>Son saat indirimli</Text>}
                 </View>
               </Callout>
             </Marker>
@@ -198,6 +222,11 @@ export default function Home() {
           <View style={{ flex: 1 }}>
             <Text style={styles.category}>{upperTr(CATEGORY_LABELS[b.category])}</Text>
             <Text style={styles.name}>{b.name}</Text>
+            {hasDiscount(b) && (
+              <View style={styles.discountBadge}>
+                <Text style={styles.discountText}>Son saat indirimli</Text>
+              </View>
+            )}
             <Text style={styles.meta}>
               {b.district} · {formatTRY(b.unitPriceKurus)}
               {b.distanceKm !== undefined ? ` · 📍 ${formatDistance(b.distanceKm)}` : ''}
@@ -212,6 +241,13 @@ export default function Home() {
           <View style={{ alignItems: 'center' }}>
             <Text style={styles.balance}>{totalAvailable(b)}</Text>
             <Text style={styles.meta}>askıda</Text>
+            {(b.stats.nowFood > 0 || b.stats.nowClothing > 0) && (
+              <Text style={styles.statsMini}>
+                {[b.stats.nowFood > 0 && `${b.stats.nowFood} yemek`, b.stats.nowClothing > 0 && `${b.stats.nowClothing} giyim`]
+                  .filter(Boolean)
+                  .join(' · ')}
+              </Text>
+            )}
           </View>
         </Pressable>
       )}
@@ -222,6 +258,11 @@ export default function Home() {
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 4 },
   scan: { backgroundColor: Brand.ink, paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999 },
+  dot: { position: 'absolute', top: -6, right: -6, minWidth: 18, height: 18, borderRadius: 9, backgroundColor: '#c92a2a', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4, borderWidth: 1.5, borderColor: '#fff' },
+  dotText: { color: '#fff', fontSize: 10, fontWeight: '800' },
+  discountBadge: { alignSelf: 'flex-start', backgroundColor: '#ffedd5', borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2, marginTop: 4 },
+  discountText: { color: '#c2410c', fontSize: 11, fontWeight: '700' },
+  statsMini: { fontSize: 11, color: Brand.muted, marginTop: 2 },
   scanText: { color: '#fff', fontWeight: '700', fontSize: 13 },
   seg: { flexDirection: 'row', alignSelf: 'flex-start', borderWidth: 1, borderColor: '#ddd', borderRadius: 999, overflow: 'hidden', marginTop: 8 },
   segItem: { paddingHorizontal: 18, paddingVertical: 7, backgroundColor: '#fff' },

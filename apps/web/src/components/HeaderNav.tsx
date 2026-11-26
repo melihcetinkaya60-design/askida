@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { NotificationBell } from "@/components/NotificationBell";
 import { isBusinessRole, useAuth } from "@/lib/auth";
 
 export function HeaderNav() {
@@ -15,6 +16,7 @@ export function HeaderNav() {
       {user && (
         <>
           {isBusinessRole(user) && <Link href="/panel" className="hover:text-brand">İşletme paneli</Link>}
+          <NotificationBell />
           <Link href="/hesabim" className="font-semibold hover:text-brand">{first}</Link>
         </>
       )}

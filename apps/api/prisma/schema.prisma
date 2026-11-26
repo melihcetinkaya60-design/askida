@@ -34,29 +34,32 @@ enum DonationStatus {
 
 /// Bağışçı ve işletme çalışanları (kasiyer/sahip) için hesap.
 model User {
-  id           String     @id @default(cuid())
-  name         String
-  email        String?    @unique
-  passwordHash String?
+  id            String         @id @default(cuid())
+  name          String
+  email         String?        @unique
+  passwordHash  String?
   /// E.164 (+905321234567).
-  phone        String?    @unique
-  appleSub     String?    @unique
-  googleSub    String?    @unique
-  role         Role       @default(DONOR)
-  businessId   String?
-  business     Business?  @relation(fields: [businessId], references: [id])
-  donations    Donation[]
-  redemptions  Redemption[] @relation("CashierRedemptions")
-  createdAt    DateTime   @default(now())
+  phone         String?        @unique
+  appleSub      String?        @unique
+  googleSub     String?        @unique
+  role          Role           @default(DONOR)
+  businessId    String?
+  business      Business?      @relation(fields: [businessId], references: [id])
+  donations     Donation[]
+  redemptions   Redemption[]   @relation("CashierRedemptions")
+  notifications Notification[]
+  certificates  Certificate[]
+  reservations  Reservation[]
+  createdAt     DateTime       @default(now())
 
   @@index([businessId])
 }
 
 /// Üye işletme (lokanta, restoran, giyim mağazası).
 model Business {
-  id                  String       @id @default(cuid())
+  id                  String        @id @default(cuid())
   name                String
-  taxNumber           String       @unique
+  taxNumber           String        @unique
   category            Category
   district            String
   address             String
@@ -65,17 +68,18 @@ model Business {
   /// Bir "askıda" biriminin bedeli (porsiyon / giyim kalemi), işletme belirler.
   unitPriceKurus      Int
   /// Bakiyedeki askıda birim sayısı. Veritabanında CHECK (>= 0) ile korunur.
-  balanceUnits        Int          @default(0)
+  balanceUnits        Int           @default(0)
   /// Aynı kişi için günlük kullanım sınırı.
-  dailyLimitPerPerson Int          @default(1)
+  dailyLimitPerPerson Int           @default(1)
   /// Kapıdaki QR sticker'ın taşıdığı kısa kimlik.
-  qrSlug              String       @unique
-  active              Boolean      @default(true)
+  qrSlug              String        @unique
+  active              Boolean       @default(true)
   staff               User[]
   donations           Donation[]
   redemptions         Redemption[]
   listings            Listing[]
-  createdAt           DateTime     @default(now())
+  reservations        Reservation[]
+  createdAt           DateTime      @default(now())
 
   @@index([district])
   @@index([category, active])
@@ -93,42 +97,60 @@ model Beneficiary {
 }
 
 model Donation {
-  id              String         @id @default(cuid())
+  id                   String         @id @default(cuid())
   /// QR ile uygulamasız bağışta boş kalabilir.
-  donorId         String?
-  donor           User?          @relation(fields: [donorId], references: [id])
-  businessId      String
-  business        Business       @relation(fields: [businessId], references: [id])
-  units           Int
-  amountKurus     Int
-  commissionKurus Int
-  status          DonationStatus @default(PENDING)
-  paymentProvider String
-  paymentRef      String?
-  idempotencyKey  String         @unique
-  createdAt       DateTime       @default(now())
-  paidAt          DateTime?
+  donorId              String?
+  donor                User?          @relation(fields: [donorId], references: [id])
+  businessId           String
+  business             Business       @relation(fields: [businessId], references: [id])
+  units                Int
+  amountKurus          Int
+  commissionKurus      Int
+  status               DonationStatus @default(PENDING)
+  paymentProvider      String
+  paymentRef           String?
+  idempotencyKey       String         @unique
+  createdAt            DateTime       @default(now())
+  paidAt               DateTime?
+  /// Bağıştan henüz ihtiyaç sahibine ulaşmamış birim. PAID olunca units'e eşitlenir (CHECK >= 0).
+  remainingUnits       Int            @default(0)
+  /// Bağış kullanılmazsa havuzla yakındaki işletmeye aktarılabilsin mi.
+  poolConsent          Boolean        @default(true)
+  /// Havuzdan gelen yeni bağış kaydı için kaynak bağış.
+  pooledFromId         String?
+  pooledFrom           Donation?      @relation("DonationPool", fields: [pooledFromId], references: [id])
+  pooledTo             Donation[]     @relation("DonationPool")
+  /// Havuz aktarımında hedef birim fiyatına tam bölünmeyen artan kuruş (şeffaflık).
+  pooledRemainderKurus Int            @default(0)
+  redemptions          Redemption[]
 
   @@index([businessId, createdAt])
   @@index([donorId, createdAt])
+  @@index([pooledFromId])
+  @@index([businessId, status, remainingUnits, createdAt])
 }
 
 /// İşletmenin askıya eklediği somut ürün (ör. "Tavuk pilav + çorba", 3 adet, bugün 20:00'e kadar).
 /// İşletmenin kendi artanıdır (SURPLUS, ücretsiz, israfı azaltır). Bağışla gelen genel bakiye
 /// Business.balanceUnits'te ayrı tutulur.
 model Listing {
-  id             String        @id @default(cuid())
-  businessId     String
-  business       Business      @relation(fields: [businessId], references: [id])
-  title          String
-  category       Category
+  id                 String        @id @default(cuid())
+  businessId         String
+  business           Business      @relation(fields: [businessId], references: [id])
+  title              String
+  category           Category
   /// Kalan adet. Veritabanında CHECK (>= 0).
-  quantity       Int
-  source         ListingSource @default(SURPLUS)
-  availableUntil DateTime?
-  active         Boolean       @default(true)
-  redemptions    Redemption[]
-  createdAt      DateTime      @default(now())
+  quantity           Int
+  source             ListingSource @default(SURPLUS)
+  availableUntil     DateTime?
+  active             Boolean       @default(true)
+  /// Son saat indirimli birim fiyat (kuruş). Doluysa availableUntil da doludur (uygulama kuralı).
+  discountPriceKurus Int?
+  /// İndirim penceresi: availableUntil'den kaç dakika önce başlar (30/60/90/120).
+  discountMinutes    Int           @default(60)
+  redemptions        Redemption[]
+  reservations       Reservation[]
+  createdAt          DateTime      @default(now())
 
   @@index([businessId, active])
 }
@@ -146,8 +168,12 @@ model Redemption {
   /// Boşsa bağış bakiyesinden, doluysa bu ilandan düşülmüştür.
   listingId     String?
   listing       Listing?     @relation(fields: [listingId], references: [id])
+  /// Bakiyeden düşüldüğünde FIFO ile ilişkilendirilen bağış (seed bakiyesinde boş).
+  donationId    String?
+  donation      Donation?    @relation(fields: [donationId], references: [id])
   createdAt     DateTime     @default(now())
 
+  @@index([donationId])
   @@index([businessId, createdAt])
   @@index([beneficiaryId, createdAt])
 }
@@ -163,4 +189,72 @@ model OtpCode {
   createdAt  DateTime  @default(now())
 
   @@index([phone, createdAt])
+}
+
+enum NotificationType {
+  DONATION_USED
+  POOL_TRANSFER
+  POOL_IN
+  POOL_OUT
+}
+
+/// Uygulama içi bildirim. İhtiyaç sahibi hakkında hiçbir bilgi taşımaz.
+model Notification {
+  id        String           @id @default(cuid())
+  userId    String
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type      NotificationType
+  title     String
+  body      String
+  data      Json?
+  readAt    DateTime?
+  createdAt DateTime         @default(now())
+
+  @@index([userId, createdAt])
+}
+
+/// Gönüllülük sertifikası (üretildiği andaki durumun kopyası).
+model Certificate {
+  id          String   @id @default(cuid())
+  /// 10 karakter, karışmayan harf/rakam; herkese açık doğrulama anahtarı.
+  code        String   @unique
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  displayName String
+  totalUnits  Int
+  usedUnits   Int
+  districts   String[]
+  issuedAt    DateTime @default(now())
+
+  @@index([userId, issuedAt])
+}
+
+enum ReservationStatus {
+  PAID
+  PICKED_UP
+  CANCELLED
+}
+
+/// Son saat indirimli ürünün satın alınması (teslim kodu ile işletmeden alınır).
+model Reservation {
+  id              String            @id @default(cuid())
+  listingId       String
+  listing         Listing           @relation(fields: [listingId], references: [id])
+  /// Teslim kodu kapsamı için ilanın işletmesi (denormalize; sorguları basitleştirir).
+  businessId      String
+  business        Business          @relation(fields: [businessId], references: [id])
+  userId          String
+  user            User              @relation(fields: [userId], references: [id])
+  quantity        Int
+  amountKurus     Int
+  commissionKurus Int
+  pickupCode      String
+  status          ReservationStatus @default(PAID)
+  idempotencyKey  String            @unique
+  createdAt       DateTime          @default(now())
+  pickedUpAt      DateTime?
+
+  @@index([userId, createdAt])
+  @@index([businessId, createdAt])
+  @@index([listingId])
 }

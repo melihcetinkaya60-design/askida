@@ -7,6 +7,8 @@ import { authRoutes } from "./routes/auth.js";
 import { businessRoutes } from "./routes/businesses.js";
 import { donationRoutes } from "./routes/donations.js";
 import { businessPanelRoutes } from "./routes/business-panel.js";
+import { trackingRoutes } from "./routes/tracking.js";
+import { reservationRoutes } from "./routes/reservations.js";
 
 const app = Fastify({
   logger: {
@@ -40,6 +42,8 @@ await app.register(authRoutes);
 await app.register(businessRoutes);
 await app.register(donationRoutes);
 await app.register(businessPanelRoutes);
+await app.register(trackingRoutes);
+await app.register(reservationRoutes);
 
 // Beklenmeyen hatalarda iç detay istemciye sızmaz; log'a tam yığın yazılır.
 app.setErrorHandler<FastifyError>((err, req, reply) => {

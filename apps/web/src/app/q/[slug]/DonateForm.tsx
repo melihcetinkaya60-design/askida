@@ -1,7 +1,8 @@
 "use client";
 
+import Link from "next/link";
 import { useRef, useState } from "react";
-import { formatTRY } from "@askida/shared";
+import { commissionText, formatTRY } from "@askida/shared";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 
@@ -9,6 +10,7 @@ export function DonateForm({ businessId, unitPriceKurus }: { businessId: string;
   const { token } = useAuth();
   const [units, setUnits] = useState(1);
   const [state, setState] = useState<"idle" | "sending" | "done" | "error">("idle");
+  const [poolConsent, setPoolConsent] = useState(true);
   const [message, setMessage] = useState("");
   // Aynı form gönderimi tekrarlanırsa (çift tık, ağ hatası) aynı anahtar gider → çift bağış olmaz.
   const key = useRef<string>(crypto.randomUUID());
@@ -19,7 +21,7 @@ export function DonateForm({ businessId, unitPriceKurus }: { businessId: string;
       await api("/donations", {
         method: "POST",
         ...(token ? { token } : {}),
-        body: JSON.stringify({ businessId, units, idempotencyKey: key.current }),
+        body: JSON.stringify({ businessId, units, idempotencyKey: key.current, poolConsent }),
       });
       setState("done");
       setMessage(`Teşekkürler! ${units} adet askıya bırakıldı.`);
@@ -50,9 +52,17 @@ export function DonateForm({ businessId, unitPriceKurus }: { businessId: string;
       >
         {state === "sending" ? "Gönderiliyor…" : `${formatTRY(unitPriceKurus * units)} bağışla`}
       </button>
+      <p className="text-xs text-ink/70">{commissionText(unitPriceKurus * units)}</p>
+      <label className="flex items-start gap-2 text-sm text-ink/80">
+        <input type="checkbox" checked={poolConsent} onChange={(e) => setPoolConsent(e.target.checked)} className="mt-1" />
+        30 gün kullanılmazsa yakındaki, ihtiyacın yoğun olduğu bir işletmeye aktarılsın
+      </label>
       <p className="text-xs text-ink/50">Geliştirme modu: ödeme sahte sağlayıcıyla alınır, kart bilgisi istenmez.</p>
       {message && (
         <p className={`text-sm ${state === "error" ? "text-red-600" : "text-leaf"}`} role="status">{message}</p>
+      )}
+      {state === "done" && token && (
+        <Link href="/hesabim/bagislar" className="block text-sm font-semibold text-brand hover:underline">Bağışını takip et →</Link>
       )}
     </div>
   );

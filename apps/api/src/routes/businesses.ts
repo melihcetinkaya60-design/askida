@@ -1,6 +1,6 @@
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
-import { CATEGORIES, type BusinessSummary } from "@askida/shared";
+import { CATEGORIES, listingPhase, type BusinessStats, type BusinessSummary, type Category } from "@askida/shared";
 import { prisma } from "../db.js";
 import { haversineKm } from "../lib/geo.js";
 
@@ -26,7 +26,15 @@ export function activeListingsWhere(now = new Date()) {
   };
 }
 
-const listingSelect = { id: true, title: true, category: true, quantity: true, availableUntil: true } as const;
+const listingSelect = {
+  id: true,
+  title: true,
+  category: true,
+  quantity: true,
+  availableUntil: true,
+  discountPriceKurus: true,
+  discountMinutes: true,
+} as const;
 
 function withListings() {
   return {
@@ -35,13 +43,67 @@ function withListings() {
   };
 }
 
-type Row = Omit<BusinessSummary, "listings"> & {
-  listings: { id: string; title: string; category: BusinessSummary["category"]; quantity: number; availableUntil: Date | null }[];
+type Row = Omit<BusinessSummary, "listings" | "stats"> & {
+  listings: {
+    id: string;
+    title: string;
+    category: Category;
+    quantity: number;
+    availableUntil: Date | null;
+    discountPriceKurus: number | null;
+    discountMinutes: number;
+  }[];
 };
-const toSummary = (b: Row): BusinessSummary => ({
-  ...b,
-  listings: b.listings.map((l) => ({ ...l, availableUntil: l.availableUntil?.toISOString() ?? null })),
-});
+
+/**
+ * Şeffaflık sayacı: tüm işletmeler için iki toplu sorgu (N+1 yok).
+ * donatedUnits = ödenmiş bağış birimleri; usedUnits = bakiyeden (ilan dışı) yapılan kullanım sayısı.
+ */
+async function loadStats(rows: Row[]): Promise<Map<string, Pick<BusinessStats, "donatedUnits" | "usedUnits">>> {
+  const ids = rows.map((r) => r.id);
+  const out = new Map<string, Pick<BusinessStats, "donatedUnits" | "usedUnits">>();
+  if (ids.length === 0) return out;
+  const [donated, used] = await Promise.all([
+    prisma.donation.groupBy({
+      by: ["businessId"],
+      where: { businessId: { in: ids }, status: "PAID" },
+      _sum: { units: true },
+    }),
+    prisma.redemption.groupBy({
+      by: ["businessId"],
+      where: { businessId: { in: ids }, listingId: null },
+      _count: { _all: true },
+    }),
+  ]);
+  for (const id of ids) out.set(id, { donatedUnits: 0, usedUnits: 0 });
+  for (const d of donated) out.get(d.businessId)!.donatedUnits = d._sum.units ?? 0;
+  for (const u of used) out.get(u.businessId)!.usedUnits = u._count._all;
+  return out;
+}
+
+async function toSummaries(rows: Row[]): Promise<BusinessSummary[]> {
+  const stats = await loadStats(rows);
+  const now = new Date();
+  return rows.map((b) => {
+    const base = stats.get(b.id)!;
+    // Canlı stok: bağış bakiyesi işletmenin kategorisine, ilanlar kendi kategorisine sayılır.
+    let nowFood = b.category === "FOOD" ? b.balanceUnits : 0;
+    let nowClothing = b.category === "CLOTHING" ? b.balanceUnits : 0;
+    for (const l of b.listings) {
+      if (l.category === "FOOD") nowFood += l.quantity;
+      else nowClothing += l.quantity;
+    }
+    return {
+      ...b,
+      listings: b.listings.map((l) => ({
+        ...l,
+        availableUntil: l.availableUntil?.toISOString() ?? null,
+        phase: listingPhase(l, now),
+      })),
+      stats: { ...base, nowFood, nowClothing },
+    };
+  });
+}
 
 const listQuery = z.object({
   category: z.enum(CATEGORIES).optional(),
@@ -64,7 +126,7 @@ export async function businessRoutes(app: FastifyInstance) {
       take: 500, // pilot ölçeği; büyüyünce PostGIS + sınırlı kutu sorgusu
     });
 
-    let result: BusinessSummary[] = rows.map(toSummary);
+    let result: BusinessSummary[] = await toSummaries(rows);
     if (lat !== undefined && lng !== undefined) {
       result = result
         .map((b) => ({ ...b, distanceKm: Math.round(haversineKm(lat, lng, b.lat, b.lng) * 10) / 10 }))
@@ -76,13 +138,13 @@ export async function businessRoutes(app: FastifyInstance) {
   app.get<{ Params: { id: string } }>("/businesses/:id", async (req, reply) => {
     const b = await prisma.business.findFirst({ where: { id: req.params.id, active: true }, select: withListings() });
     if (!b) return reply.code(404).send({ error: "İşletme bulunamadı" });
-    return toSummary(b);
+    return (await toSummaries([b]))[0];
   });
 
   // Kapıdaki QR sticker bu adrese gider: aktif bakiye görünür, bağış yapılabilir.
   app.get<{ Params: { slug: string } }>("/q/:slug", async (req, reply) => {
     const b = await prisma.business.findFirst({ where: { qrSlug: req.params.slug, active: true }, select: withListings() });
     if (!b) return reply.code(404).send({ error: "İşletme bulunamadı" });
-    return toSummary(b);
+    return (await toSummaries([b]))[0];
   });
 }

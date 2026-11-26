@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { formatTRY } from "@askida/shared";
+import { formatTRY, type CertificatePublic, type ReservationItem } from "@askida/shared";
 import { api } from "@/lib/api";
 import { isBusinessRole, useAuth } from "@/lib/auth";
 import { ROLE_LABELS, cardCls } from "@/lib/authUi";
@@ -15,6 +15,10 @@ export default function HesabimPage() {
   const router = useRouter();
   const [info, setInfo] = useState<Info>({});
   const [failed, setFailed] = useState(false);
+  const [certs, setCerts] = useState<CertificatePublic[]>([]);
+  const [reservations, setReservations] = useState<ReservationItem[]>([]);
+  const [certMsg, setCertMsg] = useState("");
+  const [certBusy, setCertBusy] = useState(false);
 
   useEffect(() => {
     if (!loading && !user) router.replace("/giris?next=/hesabim");
@@ -31,6 +35,36 @@ export default function HesabimPage() {
     job.then((r) => !off && setInfo(r)).catch(() => !off && setFailed(true));
     return () => { off = true; };
   }, [user, token]);
+
+  useEffect(() => {
+    if (!token || user?.role !== "DONOR") return;
+    let off = false;
+    Promise.all([
+      api<{ items: CertificatePublic[] }>("/me/certificates", { token }),
+      api<{ items: ReservationItem[] }>("/me/reservations", { token }),
+    ])
+      .then(([c, r]) => {
+        if (off) return;
+        setCerts(c.items);
+        setReservations(r.items);
+      })
+      .catch(() => undefined);
+    return () => { off = true; };
+  }, [user, token]);
+
+  async function createCert() {
+    if (!token) return;
+    setCertBusy(true);
+    setCertMsg("");
+    try {
+      const c = await api<CertificatePublic>("/me/certificates", { method: "POST", token });
+      setCerts((l) => [c, ...l]);
+    } catch (e) {
+      setCertMsg(e instanceof Error ? e.message : "Sertifika oluşturulamadı");
+    } finally {
+      setCertBusy(false);
+    }
+  }
 
   if (loading || !user) return <p className="p-10 text-center text-ink/60">Yükleniyor…</p>;
   const biz = isBusinessRole(user);
@@ -55,6 +89,65 @@ export default function HesabimPage() {
           <p className="mt-2 text-sm text-ink/70">
             {info.donations.count} bağış · toplam {info.donations.totalUnits} adet askıya bırakıldı
           </p>
+        </div>
+      )}
+
+      <div className={`${cardCls} mt-4 flex flex-col gap-2 text-sm font-semibold text-brand`}>
+        {user.role === "DONOR" && <Link href="/hesabim/bagislar" className="hover:underline">Bağışlarım →</Link>}
+        <Link href="/hesabim/bildirimler" className="hover:underline">Bildirimler →</Link>
+      </div>
+
+      {user.role === "DONOR" && (
+        <div className={`${cardCls} mt-4`}>
+          <h2 className="font-semibold">Rezervasyonlarım</h2>
+          {reservations.length === 0 ? (
+            <p className="mt-2 text-sm text-ink/60">Henüz rezervasyonun yok.</p>
+          ) : (
+            <ul className="mt-2 divide-y divide-ink/10 text-sm">
+              {reservations.map((r) => (
+                <li key={r.id} className="flex items-center justify-between gap-3 py-2">
+                  <span>
+                    {r.listingTitle} ×{r.quantity}
+                    <span className="block text-xs text-ink/60">{r.businessName} · {r.district}</span>
+                  </span>
+                  <span className="text-right">
+                    {r.status === "PAID" ? (
+                      <span className="font-mono text-lg font-bold tracking-widest text-brand">{r.pickupCode}</span>
+                    ) : null}
+                    <span className="block text-xs text-ink/60">
+                      {r.status === "PAID" ? "Teslim bekliyor" : r.status === "PICKED_UP" ? "Teslim edildi" : "İptal"}
+                    </span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
+
+      {user.role === "DONOR" && (
+        <div className={`${cardCls} mt-4`}>
+          <h2 className="font-semibold">Gönüllülük sertifikası</h2>
+          {certs.length > 0 && (
+            <ul className="mt-2 space-y-1 text-sm">
+              {certs.map((c) => (
+                <li key={c.code}>
+                  <Link href={`/sertifika/${c.code}`} className="font-semibold text-brand hover:underline">
+                    {c.code}
+                  </Link>{" "}
+                  <span className="text-ink/60">· {c.totalUnits} askı · {new Date(c.issuedAt).toLocaleDateString("tr-TR")}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+          <button
+            onClick={createCert}
+            disabled={certBusy}
+            className="mt-3 rounded-full bg-ink px-5 py-2 text-sm font-semibold text-white hover:bg-brand disabled:opacity-60"
+          >
+            {certBusy ? "Oluşturuluyor…" : "Sertifika oluştur"}
+          </button>
+          {certMsg && <p className="mt-2 text-sm text-red-600">{certMsg}</p>}
         </div>
       )}
 

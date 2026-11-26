@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { CircleMarker, MapContainer, Popup, TileLayer } from "react-leaflet";
-import { totalAvailable, type BusinessSummary } from "@askida/shared";
+import { formatTRY, statsLine, totalAvailable, type BusinessSummary } from "@askida/shared";
 import "leaflet/dist/leaflet.css";
 
 const BRAND = "#e8590c";
@@ -27,8 +27,16 @@ export default function BusinessMap({ points }: { points: BusinessSummary[] }) {
             <Popup>
               <p className="font-semibold">{b.name}</p>
               <p>Askıda: {totalAvailable(b)}</p>
+              <p className="text-xs">{statsLine(b.stats)}</p>
               {b.listings.slice(0, 2).map((l) => (
-                <p key={l.id}>• {l.title}</p>
+                <p key={l.id}>
+                  • {l.title}{" "}
+                  <span className={l.phase === "DISCOUNT" ? "font-semibold text-orange-700" : "font-semibold text-green-700"}>
+                    {l.phase === "DISCOUNT" && l.discountPriceKurus != null
+                      ? `Son saat indirimli · ${formatTRY(l.discountPriceKurus)}`
+                      : "Ücretsiz askıda"}
+                  </span>
+                </p>
               ))}
               <Link href={`/q/${b.qrSlug}`} className="font-semibold text-brand">Detay →</Link>
             </Popup>

@@ -1,6 +1,8 @@
 import { notFound } from "next/navigation";
-import { CATEGORY_LABELS, formatTRY, totalAvailable, untilLabel, type BusinessSummary } from "@askida/shared";
+import { CATEGORY_LABELS, formatTRY, statsLine, totalAvailable, untilLabel, type BusinessSummary } from "@askida/shared";
 import { api } from "@/lib/api";
+import { ListingBadge } from "@/components/ListingBadge";
+import { ReserveButton } from "@/components/ReserveButton";
 import { DonateForm } from "./DonateForm";
 
 /** Kapıdaki / kasadaki QR sticker bu sayfayı açar: uygulama indirmeden bağış. */
@@ -18,12 +20,17 @@ export default async function QrPage({ params }: { params: Promise<{ slug: strin
       <div className="mt-6 rounded-2xl bg-white p-6 text-center ring-1 ring-ink/10">
         <p className="text-5xl font-bold text-leaf">{totalAvailable(b)}</p>
         <p className="mt-1 text-sm text-ink/60">şu an askıda</p>
+        <p className="mt-2 text-sm font-medium text-leaf">{statsLine(b.stats)}</p>
         {b.listings.length > 0 && (
-          <ul className="mt-4 space-y-1 text-left text-sm">
+          <ul className="mt-4 space-y-3 text-left text-sm">
             {b.listings.map((l) => (
-              <li key={l.id} className="flex justify-between">
-                <span>{l.title}</span>
-                <span className="text-ink/60">{l.quantity} adet{l.availableUntil && ` · ${untilLabel(l.availableUntil)}`}</span>
+              <li key={l.id} className="space-y-1">
+                <div className="flex justify-between gap-2">
+                  <span>{l.title}</span>
+                  <span className="text-ink/60">{l.quantity} adet{l.availableUntil && ` · ${untilLabel(l.availableUntil)}`}</span>
+                </div>
+                <ListingBadge l={l} />
+                {l.phase === "DISCOUNT" && <ReserveButton listingId={l.id} max={l.quantity} />}
               </li>
             ))}
             <li className="flex justify-between">

@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { CATEGORY_LABELS, formatTRY, totalAvailable, untilLabel, type BusinessSummary } from "@askida/shared";
+import { ListingBadge } from "@/components/ListingBadge";
+import { CATEGORY_LABELS, formatTRY, statsLine, totalAvailable, untilLabel, type BusinessSummary } from "@askida/shared";
 
 export function BusinessCard({ b }: { b: BusinessSummary }) {
   return (
@@ -21,14 +22,15 @@ export function BusinessCard({ b }: { b: BusinessSummary }) {
       {b.listings.length > 0 && (
         <ul className="mt-3 space-y-1 text-sm">
           {b.listings.slice(0, 3).map((l) => (
-            <li key={l.id} className="flex justify-between">
-              <span>{l.title}</span>
+            <li key={l.id} className="flex items-center justify-between gap-2">
+              <span>{l.title} <ListingBadge l={l} /></span>
               <span className="text-ink/60">{l.quantity} adet{l.availableUntil && ` · ${untilLabel(l.availableUntil)}`}</span>
             </li>
           ))}
         </ul>
       )}
-      <p className="mt-3 text-sm text-ink/70">
+      <p className="mt-3 text-xs font-medium text-leaf">{statsLine(b.stats)}</p>
+      <p className="mt-1 text-sm text-ink/70">
         Bağışla askıda: {b.balanceUnits} · Birim bedeli: {formatTRY(b.unitPriceKurus)}
       </p>
     </Link>

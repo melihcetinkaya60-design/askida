@@ -23,6 +23,39 @@ export function formatTRY(kurus: number): string {
   return new Intl.NumberFormat("tr-TR", { style: "currency", currency: "TRY" }).format(kurus / 100);
 }
 
+/** Tutarın işletmeye ve platforma düşen kısmı. Komisyon kuruşa yuvarlanır (commissionKurus ile aynı hesap). */
+export function commissionBreakdown(amountKurus: number): {
+  amountKurus: number;
+  commissionKurus: number;
+  toBusinessKurus: number;
+} {
+  const c = commissionKurus(amountKurus);
+  return { amountKurus, commissionKurus: c, toBusinessKurus: amountKurus - c };
+}
+
+/**
+ * Türkçe bulunma eki: Fatih → "Fatih'te", Beyoğlu → "Beyoğlu'da", Kadıköy → "Kadıköy'de", Beşiktaş → "Beşiktaş'ta".
+ * Ünlü uyumu son ünlüye, ünsüz uyumu son harfe (f s t k ç ş h p → t) bakar. Basit tutuldu (kaynaştırma "n" yok).
+ */
+export function locativeTr(word: string): string {
+  const letters = word.toLocaleLowerCase("tr-TR").replace(/[^a-zçğıöşüâîû]/g, "");
+  const lastVowel = [...letters].reverse().find((c) => "aıoueiöüâîû".includes(c));
+  const back = lastVowel !== undefined && "aıouâ".includes(lastVowel);
+  const hard = "fstkçşhp".includes(letters.slice(-1));
+  return `${word}'${hard ? "t" : "d"}${back ? "a" : "e"}`;
+}
+
+/** Komisyon oranı yüzde olarak, ör. 6 ya da 7,5 (COMMISSION_RATE'ten hesaplanır). */
+export function commissionPercentLabel(): string {
+  return new Intl.NumberFormat("tr-TR", { maximumFractionDigits: 2 }).format(COMMISSION_RATE * 100);
+}
+
+/** Bağış ekranlarında tutarın altında gösterilen şeffaflık cümlesi. */
+export function commissionText(amountKurus: number): string {
+  const b = commissionBreakdown(amountKurus);
+  return `${formatTRY(b.amountKurus)} bağışın ${formatTRY(b.toBusinessKurus)} tutarı doğrudan işletmeye gider; ${formatTRY(b.commissionKurus)} (%${commissionPercentLabel()}) platformun işletim gideridir.`;
+}
+
 /**
  * T.C. kimlik numarası algoritmik doğrulaması (11 hane, kontrol haneleri).
  * Gerçek kişi doğrulaması değildir; e-Devlet/NVİ entegrasyonu ayrıca gerekir.
@@ -166,6 +199,8 @@ export const createDonationSchema = z.object({
   units: z.number().int().min(1).max(20),
   /** İstemci tarafında üretilen UUID; aynı istek tekrarlanırsa çift bağış oluşmaz. */
   idempotencyKey: z.string().uuid(),
+  /** Bağış 30 gün kullanılmazsa yakındaki yoğun bir işletmeye aktarılabilsin mi (bakiye havuzu). */
+  poolConsent: z.boolean().default(true),
 });
 export type CreateDonationInput = z.infer<typeof createDonationSchema>;
 
@@ -176,15 +211,32 @@ export const redeemSchema = z.object({
   listingId: z.string().min(1).optional(),
 });
 
+/** İndirim penceresi süresi seçenekleri (dakika). */
+export const DISCOUNT_MINUTES_OPTIONS = [30, 60, 90, 120] as const;
+
 /** İşletme paneli "Askıya ekle" formu. */
-export const createListingSchema = z.object({
-  title: z.string().trim().min(2).max(80),
-  category: z.enum(CATEGORIES),
-  quantity: z.number().int().min(1).max(200),
-  /** ISO tarih; ör. bugün 20:00. Boşsa süresiz. */
-  availableUntil: z.string().datetime({ offset: true }).optional(),
-});
+export const createListingSchema = z
+  .object({
+    title: z.string().trim().min(2).max(80),
+    category: z.enum(CATEGORIES),
+    quantity: z.number().int().min(1).max(200),
+    /** ISO tarih; ör. bugün 20:00. Boşsa süresiz. */
+    availableUntil: z.string().datetime({ offset: true }).optional(),
+    /** Son saat indirimli birim fiyat (kuruş, en az 1 TL). Yalnızca availableUntil doluysa verilebilir. */
+    discountPriceKurus: z.number().int().min(100).optional(),
+    /** İndirim penceresi: availableUntil'den kaç dakika önce başlasın. */
+    discountMinutes: z
+      .union([z.literal(30), z.literal(60), z.literal(90), z.literal(120)])
+      .default(60),
+  })
+  .refine((v) => v.discountPriceKurus === undefined || v.availableUntil !== undefined, {
+    message: "İndirimli fiyat için son saat belirtilmeli",
+    path: ["discountPriceKurus"],
+  });
 export type CreateListingInput = z.infer<typeof createListingSchema>;
+
+/** FREE: ücretsiz askıda (kasiyer ihtiyaç sahibine düşer). DISCOUNT: son saat indirimli satışta. */
+export type ListingPhase = "FREE" | "DISCOUNT";
 
 export type ListingSummary = {
   id: string;
@@ -192,12 +244,49 @@ export type ListingSummary = {
   category: Category;
   quantity: number;
   availableUntil: string | null;
+  discountPriceKurus: number | null;
+  discountMinutes: number;
+  phase: ListingPhase;
 };
+
+/** İlanın o anki aşaması: indirim penceresi = availableUntil - discountMinutes → availableUntil. */
+export function listingPhase(
+  l: { discountPriceKurus: number | null; discountMinutes: number; availableUntil: Date | string | null },
+  now: Date = new Date(),
+): ListingPhase {
+  if (l.discountPriceKurus == null || !l.availableUntil) return "FREE";
+  const until = new Date(l.availableUntil).getTime();
+  return now.getTime() >= until - l.discountMinutes * 60_000 ? "DISCOUNT" : "FREE";
+}
+
+export const reserveSchema = z.object({
+  quantity: z.number().int().min(1).max(5),
+  idempotencyKey: z.string().uuid(),
+});
+export type ReserveInput = z.infer<typeof reserveSchema>;
+
+export const pickupSchema = z.object({
+  pickupCode: z.string().regex(/^\d{6}$/, "6 haneli teslim kodunu girin"),
+});
+export type PickupInput = z.infer<typeof pickupSchema>;
+
 export type RedeemInput = z.infer<typeof redeemSchema>;
 
 export const registerBeneficiarySchema = z.object({
   tc: z.string().refine(isValidTcKimlik, "Geçersiz T.C. kimlik numarası"),
 });
+
+/** İşletme sayfası ve kapı QR sayfasındaki herkese açık şeffaflık sayacı. */
+export type BusinessStats = {
+  /** Bugüne kadar bağışla bırakılan birim. */
+  donatedUnits: number;
+  /** Bunlardan ihtiyaç sahibine ulaşan. */
+  usedUnits: number;
+  /** Şu an askıdaki yemek adedi (bakiye + ilanlar). */
+  nowFood: number;
+  /** Şu an askıdaki giyim adedi (bakiye + ilanlar). */
+  nowClothing: number;
+};
 
 export type BusinessSummary = {
   id: string;
@@ -212,8 +301,122 @@ export type BusinessSummary = {
   qrSlug: string;
   /** İşletmenin askıya eklediği, süresi dolmamış ve tükenmemiş ürünler. */
   listings: ListingSummary[];
+  stats: BusinessStats;
   distanceKm?: number;
 };
+
+/** "42 bırakıldı · 37 ulaştı · şu an 5 porsiyon, 1 giyim askıda" */
+export function statsLine(s: BusinessStats): string {
+  const now: string[] = [];
+  if (s.nowFood > 0) now.push(`${s.nowFood} porsiyon`);
+  if (s.nowClothing > 0) now.push(`${s.nowClothing} giyim`);
+  const tail = now.length ? `şu an ${now.join(", ")} askıda` : "şu an askıda ürün yok";
+  return `${s.donatedUnits} bırakıldı · ${s.usedUnits} ulaştı · ${tail}`;
+}
+
+// ---- Şeffaflık ve takip sözleşmesi ----
+
+export type DonationState = "ASKIDA" | "KISMEN" | "ULASTI" | "AKTARILDI";
+export const DONATION_STATE_LABELS: Record<DonationState, string> = {
+  ASKIDA: "Askıda",
+  KISMEN: "Kısmen kullanıldı",
+  ULASTI: "Ulaştı",
+  AKTARILDI: "Aktarıldı",
+};
+
+export function donationState(d: {
+  units: number;
+  usedUnits: number;
+  remainingUnits: number;
+  /** Havuzla başka işletmeye aktarıldı mı. */
+  pooled: boolean;
+}): DonationState {
+  if (d.pooled) return "AKTARILDI";
+  if (d.usedUnits <= 0) return "ASKIDA";
+  if (d.remainingUnits <= 0 || d.usedUnits >= d.units) return "ULASTI";
+  return "KISMEN";
+}
+
+/** Bağışın bir biriminin ihtiyaç sahibine ulaşması. İhtiyaç sahibi hakkında bilgi içermez. */
+export type ImpactItem = { at: string; district: string; businessName: string; category: Category };
+export type ImpactResponse = { items: ImpactItem[]; usedUnits: number; totalUnits: number };
+
+export const NOTIFICATION_TYPES = ["DONATION_USED", "POOL_TRANSFER", "POOL_IN", "POOL_OUT"] as const;
+export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
+export type NotificationItem = {
+  id: string;
+  type: NotificationType;
+  title: string;
+  body: string;
+  data: Record<string, unknown> | null;
+  readAt: string | null;
+  createdAt: string;
+};
+export type NotificationsResponse = { items: NotificationItem[]; unread: number };
+export const markNotificationsReadSchema = z.object({ ids: z.array(z.string().min(1)).max(200).optional() });
+
+export type DonationListItem = {
+  id: string;
+  createdAt: string;
+  paidAt: string | null;
+  businessId: string;
+  businessName: string;
+  district: string;
+  category: Category;
+  units: number;
+  amountKurus: number;
+  commissionKurus: number;
+  usedUnits: number;
+  remainingUnits: number;
+  state: DonationState;
+  poolConsent: boolean;
+  /** Havuzla aktarıldıysa hedef işletmenin adı. */
+  pooledTo?: string;
+};
+export type DonationsResponse = { items: DonationListItem[]; totalUnits: number };
+
+export type Receipt = {
+  id: string;
+  createdAt: string;
+  paidAt: string | null;
+  businessName: string;
+  district: string;
+  category: Category;
+  units: number;
+  amountKurus: number;
+  commissionKurus: number;
+  toBusinessKurus: number;
+  usedUnits: number;
+  remainingUnits: number;
+  status: "PENDING" | "PAID" | "FAILED";
+};
+
+export type CertificatePublic = {
+  code: string;
+  displayName: string;
+  totalUnits: number;
+  usedUnits: number;
+  districts: string[];
+  issuedAt: string;
+};
+
+export type ReservationStatus = "PAID" | "PICKED_UP" | "CANCELLED";
+export type ReservationItem = {
+  id: string;
+  listingId: string;
+  listingTitle: string;
+  businessName: string;
+  district: string;
+  quantity: number;
+  amountKurus: number;
+  commissionKurus: number;
+  pickupCode: string;
+  status: ReservationStatus;
+  createdAt: string;
+  pickedUpAt: string | null;
+};
+export type ReserveResponse = { reservation: ReservationItem; pickupCode: string };
+
 
 /** Bağış bakiyesi + ilanlardaki toplam adet: "şu an askıda" sayısı. */
 export function totalAvailable(b: Pick<BusinessSummary, "balanceUnits" | "listings">): number {
@@ -221,6 +424,21 @@ export function totalAvailable(b: Pick<BusinessSummary, "balanceUnits" | "listin
 }
 
 /** "GİYİM" gibi Türkçe büyük harf (İ/I) için; React Native textTransform bunu yanlış yapar. */
+/** Sayıya iyelik eki ekler (okunuşa göre): 2 → "2'si", 3 → "3'ü", 40 → "40'ı". */
+export function possessiveTr(n: number): string {
+  const v = Math.abs(Math.trunc(n));
+  const byDigit = ["ı", "i", "si", "ü", "ü", "i", "sı", "si", "i", "u"]; // sıfır..dokuz
+  const byTens = ["", "u", "si", "u", "ı", "si", "ı", "i", "i", "ı"]; // on..doksan
+  let suffix: string;
+  if (v === 0) suffix = byDigit[0];
+  else if (v % 10 !== 0) suffix = byDigit[v % 10];
+  else if (v % 100 !== 0) suffix = byTens[(v % 100) / 10];
+  else if (v % 1000 !== 0) suffix = "ü"; // yüz
+  else if (v % 1_000_000 !== 0) suffix = "i"; // bin
+  else suffix = "u"; // milyon ve üstü
+  return `${n}'${suffix}`;
+}
+
 export const upperTr = (s: string) => s.toLocaleUpperCase("tr-TR");
 
 /** İlan son saati, ör. "son 20:00" (İstanbul saati). */
