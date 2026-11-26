@@ -10,6 +10,7 @@ export default function RootLayout() {
       <Stack screenOptions={{ headerTintColor: Brand.primary }}>
         <Stack.Screen name="index" options={{ title: 'Askıda' }} />
         <Stack.Screen name="explore" options={{ title: 'Nasıl çalışır?' }} />
+        <Stack.Screen name="tara" options={{ title: 'QR okut' }} />
         <Stack.Screen name="nokta/[id]" options={{ title: 'Bağış noktası' }} />
       </Stack>
     </ThemeProvider>

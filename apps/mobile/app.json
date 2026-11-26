@@ -33,6 +33,13 @@
         }
       ],
       [
+        "expo-camera",
+        {
+          "cameraPermission": "Askıda QR kodlarını okutmak için kamerayı kullanıyoruz.",
+          "recordAudioAndroid": false
+        }
+      ],
+      [
         "expo-splash-screen",
         {
           "backgroundColor": "#E8590C",

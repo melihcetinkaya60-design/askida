@@ -1,5 +1,6 @@
 import { useCallback, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import MapView, { Callout, Marker } from 'react-native-maps';
 import { Link, router, useFocusEffect } from 'expo-router';
 import * as Location from 'expo-location';
 import {
@@ -17,6 +18,7 @@ import { listBusinesses } from '@/lib/api';
 
 type Coords = { lat: number; lng: number };
 type Filter = Category | 'ALL';
+type View_ = 'list' | 'map';
 
 const FILTERS: { key: Filter; label: string }[] = [
   { key: 'ALL', label: 'Tümü' },
@@ -57,6 +59,8 @@ export default function Home() {
   const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [filter, setFilter] = useState<Filter>('ALL');
+  const [userCoords, setUserCoords] = useState<Coords | null>(null);
+  const [view, setView] = useState<View_>('list');
   const [locNote, setLocNote] = useState<string | null>(null);
   const triedRef = useRef(false);
   const coordsRef = useRef<Coords | null>(null);
@@ -74,6 +78,7 @@ export default function Home() {
         triedRef.current = true;
         const { coords: c, reason } = await getCoords();
         coordsRef.current = c;
+        setUserCoords(c);
         setLocNote(
           reason === 'denied'
             ? 'Konum izni verilmedi; mesafe gösterilemiyor.'
@@ -102,18 +107,16 @@ export default function Home() {
 
   if (!items && !error) return <ActivityIndicator style={{ marginTop: 48 }} color={Brand.primary} />;
 
-  return (
-    <FlatList
-      contentContainerStyle={styles.list}
-      data={items ?? []}
-      keyExtractor={(b) => b.id}
-      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
-      ListEmptyComponent={!error ? <Text style={styles.empty}>Bu kategoride henüz askıda bir şey yok.</Text> : undefined}
-      ListHeaderComponent={
+  const header = (
         <View style={styles.hero}>
           <Text style={styles.heroTitle}>Yakınımda</Text>
           <Text style={styles.heroText}>Yakındaki bir işletmeye askıda yemek ya da giyim bırak.</Text>
-          <Link href="/explore" style={styles.link}>Nasıl çalışır? →</Link>
+          <View style={styles.row}>
+            <Link href="/explore" style={styles.link}>Nasıl çalışır? →</Link>
+            <Pressable style={styles.scan} onPress={() => router.push('/tara')}>
+              <Text style={styles.scanText}>QR okut</Text>
+            </Pressable>
+          </View>
           <View style={styles.chips}>
             {FILTERS.map((f) => (
               <Pressable
@@ -125,10 +128,59 @@ export default function Home() {
               </Pressable>
             ))}
           </View>
+          <View style={styles.seg}>
+            {(['list', 'map'] as const).map((v) => (
+              <Pressable key={v} onPress={() => setView(v)} style={[styles.segItem, view === v && styles.segOn]}>
+                <Text style={[styles.chipText, view === v && { color: '#fff' }]}>{v === 'list' ? 'Liste' : 'Harita'}</Text>
+              </Pressable>
+            ))}
+          </View>
           {locNote && <Text style={styles.note}>{locNote}</Text>}
           {error && <Text style={styles.error}>API’ye ulaşılamadı: {error}</Text>}
         </View>
-      }
+  );
+
+  if (view === 'map') {
+    const c = userCoords;
+    return (
+      <View style={{ flex: 1 }}>
+        <View style={{ paddingHorizontal: 16 }}>{header}</View>
+        <MapView
+          style={{ flex: 1 }}
+          initialRegion={{
+            latitude: c?.lat ?? 41.02,
+            longitude: c?.lng ?? 28.96,
+            latitudeDelta: 0.05,
+            longitudeDelta: 0.05,
+          }}
+        >
+          {(items ?? []).map((b) => (
+            <Marker
+              key={b.id}
+              coordinate={{ latitude: b.lat, longitude: b.lng }}
+              pinColor={b.category === 'FOOD' ? Brand.primary : Brand.leaf}
+            >
+              <Callout onPress={() => router.push(`/nokta/${b.id}`)}>
+                <View style={{ padding: 4 }}>
+                  <Text style={styles.name}>{b.name}</Text>
+                  <Text style={styles.meta}>{totalAvailable(b)} askıda · Detay →</Text>
+                </View>
+              </Callout>
+            </Marker>
+          ))}
+        </MapView>
+      </View>
+    );
+  }
+
+  return (
+    <FlatList
+      contentContainerStyle={styles.list}
+      data={items ?? []}
+      keyExtractor={(b) => b.id}
+      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
+      ListEmptyComponent={!error ? <Text style={styles.empty}>Bu kategoride henüz askıda bir şey yok.</Text> : undefined}
+      ListHeaderComponent={header}
       renderItem={({ item: b }) => (
         <Pressable style={styles.card} onPress={() => router.push(`/nokta/${b.id}`)}>
           <View style={{ flex: 1 }}>
@@ -156,6 +208,12 @@ export default function Home() {
 }
 
 const styles = StyleSheet.create({
+  row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 4 },
+  scan: { backgroundColor: Brand.ink, paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999 },
+  scanText: { color: '#fff', fontWeight: '700', fontSize: 13 },
+  seg: { flexDirection: 'row', alignSelf: 'flex-start', borderWidth: 1, borderColor: '#ddd', borderRadius: 999, overflow: 'hidden', marginTop: 8 },
+  segItem: { paddingHorizontal: 18, paddingVertical: 7, backgroundColor: '#fff' },
+  segOn: { backgroundColor: Brand.ink },
   list: { padding: 16, gap: 12 },
   hero: { paddingVertical: 12, gap: 6 },
   heroTitle: { fontSize: 24, fontWeight: '700', color: Brand.ink },

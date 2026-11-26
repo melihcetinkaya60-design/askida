@@ -2,10 +2,11 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { CATEGORIES, CATEGORY_LABELS, formatTRY, untilLabel, type Category } from "@askida/shared";
+import QRCode from "qrcode";
 import { api } from "@/lib/api";
 
 type Summary = {
-  business: { id: string; name: string; balanceUnits: number; unitPriceKurus: number; dailyLimitPerPerson: number };
+  business: { id: string; name: string; qrSlug: string; balanceUnits: number; unitPriceKurus: number; dailyLimitPerPerson: number };
   todayRedemptions: number;
   recentDonations: { id: string; units: number; amountKurus: number; createdAt: string }[];
 };
@@ -36,6 +37,16 @@ export default function Panel() {
   // sessionStorage yalnızca tarayıcıda var; sunucu render'ında okunamaz, bu yüzden mount sonrası.
   // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => setToken(sessionStorage.getItem(TOKEN_KEY)), []);
+
+  const [qrUrl, setQrUrl] = useState<string | null>(null);
+  const qrSlug = summary?.business.qrSlug;
+
+  useEffect(() => {
+    if (!qrSlug) return;
+    QRCode.toDataURL(`${window.location.origin}/q/${qrSlug}`, { width: 512, margin: 2 })
+      .then(setQrUrl)
+      .catch(() => setQrUrl(null));
+  }, [qrSlug]);
 
   const load = useCallback(async (t: string) => {
     try {
@@ -208,6 +219,18 @@ export default function Panel() {
         </label>
         <button className="col-span-2 rounded-full bg-ink py-2.5 font-semibold text-white">Askıya al ↑</button>
       </form>
+
+      {qrUrl && (
+        <div className="mt-10 rounded-2xl bg-white p-4 text-center ring-1 ring-ink/10 print:ring-0">
+          <h2 className="font-semibold">QR sticker</h2>
+          <p className="text-sm text-ink/60">Vitrininize yapıştırın; okutan kişi askıdaki ürünleri görür.</p>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={qrUrl} alt={`${b.name} QR kodu`} className="mx-auto mt-3 h-48 w-48" />
+          <button onClick={() => window.print()} className="mt-3 rounded-full bg-ink px-5 py-2 text-sm font-semibold text-white print:hidden">
+            Yazdır
+          </button>
+        </div>
+      )}
 
       <h2 className="mt-10 font-semibold">Son bağışlar</h2>
       <ul className="mt-3 divide-y divide-ink/10 rounded-2xl bg-white ring-1 ring-ink/10">
