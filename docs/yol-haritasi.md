@@ -16,7 +16,9 @@
       tutma gereksinimi göz önüne alınmalı.
 - [ ] **Gizli anahtarlar:** `JWT_SECRET`, `TC_HASH_SECRET` sunucu ortamında ayrı ve güçlü olmalı.
       `TC_HASH_SECRET` değişirse mevcut ihtiyaç sahibi kayıtları eşleşmez.
-- [ ] Hız sınırlama (login, beneficiaries, donations), refresh token.
+- [ ] Hız sınırlama (login, beneficiaries, donations, **SMS kodu isteği için IP başına sınır** — SMS pompalama saldırısına karşı), refresh token.
+- [ ] Gerçek giriş sağlayıcıları: SMS (Netgsm/İleti Merkezi vb.), Apple ile giriş (Apple Developer, yıllık 99 $), Google ile giriş (Google Cloud OAuth istemcisi). Geliştirme modu `SMS_PROVIDER=mock`, `SOCIAL_AUTH_MODE=mock`; production bunları reddeder.
+- [ ] Yeni işletme başvuruları için admin onay ekranı (şu an `active=false` ile bekliyor).
 
 ## Ürün özellikleri
 
