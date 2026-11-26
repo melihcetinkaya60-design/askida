@@ -1,4 +1,4 @@
-import type { BusinessSummary } from '@askida/shared';
+import type { BusinessSummary, Category } from '@askida/shared';
 
 /**
  * Telefonda test ederken "localhost" telefonun kendisidir; bilgisayarın yerel IP'sini verin:
@@ -16,7 +16,18 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   return data as T;
 }
 
-export const listBusinesses = () => api<{ items: BusinessSummary[] }>('/businesses').then((r) => r.items);
+export type NearbyQuery = { category?: Category; lat?: number; lng?: number };
+
+export function listBusinesses(q: NearbyQuery = {}) {
+  const p = new URLSearchParams();
+  if (q.category) p.set('category', q.category);
+  if (q.lat !== undefined && q.lng !== undefined) {
+    p.set('lat', String(q.lat));
+    p.set('lng', String(q.lng));
+  }
+  const qs = p.toString();
+  return api<{ items: BusinessSummary[] }>(`/businesses${qs ? `?${qs}` : ''}`).then((r) => r.items);
+}
 export const getBusiness = (id: string) => api<BusinessSummary>(`/businesses/${encodeURIComponent(id)}`);
 
 /** RN'de crypto.randomUUID her ortamda yok; idempotency anahtarı için yeterli v4 UUID. */

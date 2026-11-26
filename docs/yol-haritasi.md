@@ -20,7 +20,7 @@
 
 ## Ürün özellikleri
 
-- [ ] Harita görünümü (web: Leaflet + OpenStreetMap, mobil: react-native-maps) ve konuma göre sıralama
+- [ ] Harita görünümü (web: Leaflet + OpenStreetMap, mobil: react-native-maps); konuma göre sıralama mobilde "Yakınımda" ekranında var
 - [ ] Mobilde QR okutma (expo-camera) → `/q/<slug>` içeriği
 - [ ] Mobilde bağışçı girişi, bağış geçmişi, rozetler / teşekkür bildirimi (gamification)
 - [ ] Mobilde ihtiyaç sahibi modu: tek seferlik kayıt ve kasiyere gösterilecek kod
@@ -28,6 +28,21 @@
 - [ ] Bağışçıya şeffaflık: "bağışın kullanıldı" bildirimi
 - [ ] Admin paneli: işletme onayı, komisyon raporu, kötüye kullanım takibi
 - [ ] Basılacak QR sticker / rozet üretimi (işletme başına `qrSlug`)
+- [ ] Ödeme ekranında kredi kartı + havale/EFT seçenekleri
+- [ ] Alan adı: askida.app
+- [ ] İşletme referans programı (getirilen işletmenin bağışlarından %1 ek komisyon)
+- [ ] **Premium işletme üyeliği: 99 TL/ay** (Yıl 2)
+- [ ] **Kurumsal CSR bağış paketi + raporlama** (Yıl 3)
+
+## Hedefler (sunumdan)
+
+- Q1 2026: MVP + 5 pilot işletme
+- Q2 2026: 20 işletme
+- Q3 2026: 500 bağışçı, başabaş
+- Q1 2027: 5.000 kullanıcı
+
+**Finansman notu:** 250.000 TL hibe/yatırım hedefi; başvurulacak kaynaklar: TÜBİTAK 2209-A,
+İNOTEK/Teknopark, KOSGEB.
 
 ## Teknik
 

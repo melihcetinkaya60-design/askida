@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
-import { CATEGORY_LABELS, formatTRY, type BusinessSummary } from '@askida/shared';
+import { CATEGORY_LABELS, formatTRY, totalAvailable, untilLabel, upperTr, type BusinessSummary } from '@askida/shared';
 
 import { Brand } from '@/constants/theme';
 import { api, getBusiness, uuid } from '@/lib/api';
@@ -41,13 +41,28 @@ export default function Nokta() {
 
   return (
     <ScrollView contentContainerStyle={styles.wrap}>
-      <Text style={styles.category}>{CATEGORY_LABELS[b.category]}</Text>
+      <Text style={styles.category}>{upperTr(CATEGORY_LABELS[b.category])}</Text>
       <Text style={styles.name}>{b.name}</Text>
       <Text style={styles.meta}>{b.address}</Text>
 
       <View style={styles.balanceBox}>
-        <Text style={styles.balance}>{b.balanceUnits}</Text>
+        <Text style={styles.balance}>{totalAvailable(b)}</Text>
         <Text style={styles.meta}>şu an askıda</Text>
+      </View>
+
+      <View style={styles.listBox}>
+        {b.listings.map((l) => (
+          <View key={l.id} style={styles.listRow}>
+            <Text style={styles.listTitle}>{l.title}</Text>
+            <Text style={styles.meta}>
+              {l.quantity} adet{l.availableUntil ? ` · ${untilLabel(l.availableUntil)}` : ''}
+            </Text>
+          </View>
+        ))}
+        <View style={styles.listRow}>
+          <Text style={styles.listTitle}>Bağışla askıda</Text>
+          <Text style={styles.meta}>{b.balanceUnits}</Text>
+        </View>
       </View>
 
       <Text style={styles.section}>Askıya bırak · birim {formatTRY(b.unitPriceKurus)}</Text>
@@ -69,11 +84,14 @@ export default function Nokta() {
 
 const styles = StyleSheet.create({
   wrap: { padding: 20, gap: 6 },
-  category: { fontSize: 12, fontWeight: '700', color: Brand.primary, textTransform: 'uppercase' },
+  category: { fontSize: 12, fontWeight: '700', color: Brand.primary },
   name: { fontSize: 26, fontWeight: '700', color: Brand.ink },
   meta: { fontSize: 14, color: Brand.muted },
   balanceBox: { backgroundColor: '#fff', borderRadius: 20, padding: 24, alignItems: 'center', marginVertical: 16, borderWidth: 1, borderColor: '#eee' },
   balance: { fontSize: 52, fontWeight: '700', color: Brand.leaf },
+  listBox: { backgroundColor: '#fff', borderRadius: 16, borderWidth: 1, borderColor: '#eee', paddingHorizontal: 16 },
+  listRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 12, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: '#ddd' },
+  listTitle: { fontSize: 15, fontWeight: '600', color: Brand.ink, flexShrink: 1, paddingRight: 8 },
   section: { fontSize: 16, fontWeight: '600', marginTop: 8, color: Brand.ink },
   row: { flexDirection: 'row', gap: 10, marginVertical: 12 },
   pill: { width: 52, height: 52, borderRadius: 26, borderWidth: 1, borderColor: '#ddd', alignItems: 'center', justifyContent: 'center', backgroundColor: '#fff' },

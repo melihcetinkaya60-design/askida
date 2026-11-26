@@ -54,7 +54,9 @@ içindeki `CORS_ORIGINS`'e gerekirse adres ekleyin.
 
 | Özellik | Nerede |
 |---|---|
-| Bağış noktaları listesi, kategori filtresi (Yemek/Giyim) | web `/noktalar`, mobil ana ekran |
+| Bağış noktaları listesi, kategori filtresi (Yemek/Giyim) | web `/noktalar` |
+| "Yakınımda": konuma göre mesafe, kategori filtresi, askıdaki ürünler | mobil ana ekran |
+| "Askıya ekle": işletme fazla ürününü adet ve isteğe bağlı bitiş saatiyle ekler; kasiyer belirli üründen ya da bağış bakiyesinden düşer | web `/panel` |
 | QR sticker sayfası: bakiye görme + uygulamasız bağış | web `/q/<slug>` |
 | Mobilden bağış | mobil `nokta/[id]` |
 | Kasiyer paneli: bakiye, "Askıdan 1 düş", son bağışlar | web `/panel` |
@@ -68,3 +70,30 @@ HMAC özeti olarak saklanır, işletmeye gösterilmez ve loglara yazılmaz; öde
 sağlayıcıyla alınır (kart bilgisi hiçbir zaman sunucuya gelmez).
 
 Sıradaki işler için [docs/yol-haritasi.md](docs/yol-haritasi.md).
+
+## Linux'ta geliştirme
+
+```bash
+nvm install 22 && nvm use 22      # repoda .nvmrc var; `nvm use` yeterli
+pnpm db:up                        # PostgreSQL Docker'da, port 5433
+```
+
+**Android emülatör** (AVD adı `BAK_API34`):
+
+```bash
+~/Android/Sdk/emulator/emulator -avd BAK_API34 &
+pnpm dev:mobile                   # Expo açılınca terminalde `a` tuşuna basın
+```
+
+**Gerçek telefon (Expo Go):** Telefon ve bilgisayar aynı Wi-Fi ağında olmalı.
+Bilgisayarın IP'sini `hostname -I` ile bulun ve `apps/mobile/.env` dosyasına yazın:
+
+```
+EXPO_PUBLIC_API_URL=http://<bilgisayar-IP>:4000
+```
+
+Telefon bağlanamazsa güvenlik duvarı (ufw) 4000 ve 8081 portlarını engelliyor olabilir:
+
+```bash
+sudo ufw allow 4000,8081/tcp
+```

@@ -1,5 +1,9 @@
 {
   "typescript.tsdk": "node_modules/typescript/lib",
   "editor.formatOnSave": true,
-  "files.exclude": { "**/.next": true, "**/.expo": true }
+  "files.exclude": {
+    "**/.next": true,
+    "**/.expo": true
+  },
+  "python.terminal.useEnvFile": true
 }

@@ -22,3 +22,12 @@ kart bilgisi platformda saklanmaz, veriler KVKK kapsamında.
 (6–18 ay); Ankara, İzmir, 1.000+ işletme (18–36 ay). Break-even ≈ 63 işletme × ayda 12 bağış.
 
 **İlk yıl gider tahmini:** ~65–71 bin TL (sunucu, sticker baskı, pazarlama, muhasebe).
+
+## Sunumdan (Pitch Deck) farklar
+
+- **Somut ürün + bitiş saati:** İşletme, bağış bakiyesine ek olarak fazla ürününü (yemek/giyim) adet ve
+  bitiş saatiyle askıya ekleyebilir. Böylece fazla ürün ücretsiz verilir ve israf azalır.
+- **"Yakınımda" görünümü:** Mobilde konuma göre mesafe ve harita/liste görünümü (harita henüz yok, mesafeli liste var).
+- **Ek gelir kalemleri:** Premium işletme üyeliği (99 TL/ay, Yıl 2) ve kurumsal CSR bağış paketi + raporlama (Yıl 3);
+  komisyona ek olarak.
+- **Ekip rolleri:** Miray — CEO / React Native ve UI-UX; Melih — CTO / Node.js API ve veritabanı.

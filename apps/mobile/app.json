@@ -26,6 +26,13 @@
     "plugins": [
       "expo-router",
       [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Yakınındaki askıda noktalarını göstermek için konumunu kullanıyoruz.",
+          "locationAlwaysAndWhenInUsePermission": "Yakınındaki askıda noktalarını göstermek için konumunu kullanıyoruz."
+        }
+      ],
+      [
         "expo-splash-screen",
         {
           "backgroundColor": "#E8590C",

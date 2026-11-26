@@ -1,31 +1,104 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
-import { Link, router } from 'expo-router';
-import { CATEGORY_LABELS, formatTRY, type BusinessSummary } from '@askida/shared';
+import { Link, router, useFocusEffect } from 'expo-router';
+import * as Location from 'expo-location';
+import {
+  CATEGORY_LABELS,
+  formatTRY,
+  totalAvailable,
+  untilLabel,
+  upperTr,
+  type BusinessSummary,
+  type Category,
+} from '@askida/shared';
 
 import { Brand } from '@/constants/theme';
 import { listBusinesses } from '@/lib/api';
 
-// TODO: Harita görünümü (react-native-maps) ve konuma göre sıralama (expo-location).
+type Coords = { lat: number; lng: number };
+type Filter = Category | 'ALL';
+
+const FILTERS: { key: Filter; label: string }[] = [
+  { key: 'ALL', label: 'Tümü' },
+  { key: 'FOOD', label: 'Yemek' },
+  { key: 'CLOTHING', label: 'Giyim' },
+];
+
+function formatDistance(km: number): string {
+  if (km < 1) return `${Math.round(km * 1000)} m`;
+  return `${km.toFixed(1).replace('.', ',')} km`;
+}
+
+const LOCATION_TIMEOUT_MS = 5000;
+
+type LocationResult = { coords: Coords | null; reason: 'denied' | 'unavailable' | null };
+
+/** Konum alır; alamazsa nedenini söyler (liste mesafesiz gösterilir). Asla sonsuza kadar beklemez. */
+async function getCoords(): Promise<LocationResult> {
+  try {
+    const perm = await Location.requestForegroundPermissionsAsync();
+    if (perm.status !== 'granted') return { coords: null, reason: 'denied' };
+    const last = await Location.getLastKnownPositionAsync({ maxAge: 10 * 60_000 });
+    if (last) return { coords: { lat: last.coords.latitude, lng: last.coords.longitude }, reason: null };
+    const pos = await Promise.race([
+      Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }),
+      new Promise<null>((resolve) => setTimeout(() => resolve(null), LOCATION_TIMEOUT_MS)),
+    ]);
+    return pos
+      ? { coords: { lat: pos.coords.latitude, lng: pos.coords.longitude }, reason: null }
+      : { coords: null, reason: 'unavailable' };
+  } catch {
+    return { coords: null, reason: 'unavailable' };
+  }
+}
+
 export default function Home() {
   const [items, setItems] = useState<BusinessSummary[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
+  const [filter, setFilter] = useState<Filter>('ALL');
+  const [locNote, setLocNote] = useState<string | null>(null);
+  const triedRef = useRef(false);
+  const coordsRef = useRef<Coords | null>(null);
 
-  const load = useCallback(async () => {
-    try {
-      setItems(await listBusinesses());
+  const fetchList = useCallback(async (f: Filter, refreshLocation: boolean) => {
+    const load = async (coords: Coords | null) => {
+      const list = await listBusinesses({ category: f === 'ALL' ? undefined : f, ...coords });
+      setItems(list);
       setError(null);
+    };
+    try {
+      // Önce konumu beklemeden listeyi göster; koordinat gelince mesafeli olarak yenile.
+      await load(coordsRef.current);
+      if (refreshLocation || (!coordsRef.current && !triedRef.current)) {
+        triedRef.current = true;
+        const { coords: c, reason } = await getCoords();
+        coordsRef.current = c;
+        setLocNote(
+          reason === 'denied'
+            ? 'Konum izni verilmedi; mesafe gösterilemiyor.'
+            : reason === 'unavailable'
+              ? 'Konum alınamadı; mesafe gösterilemiyor.'
+              : null,
+        );
+        if (c) await load(c);
+      }
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Bağlantı hatası');
     }
   }, []);
 
-  useEffect(() => {
-    listBusinesses()
-      .then(setItems)
-      .catch((e) => setError(e instanceof Error ? e.message : 'Bağlantı hatası'));
-  }, []);
+  // Ekran her odaklandığında listeyi yenile.
+  useFocusEffect(
+    useCallback(() => {
+      void fetchList(filter, false);
+    }, [fetchList, filter]),
+  );
+
+  const onRefresh = () => {
+    setRefreshing(true);
+    fetchList(filter, true).finally(() => setRefreshing(false));
+  };
 
   if (!items && !error) return <ActivityIndicator style={{ marginTop: 48 }} color={Brand.primary} />;
 
@@ -34,24 +107,46 @@ export default function Home() {
       contentContainerStyle={styles.list}
       data={items ?? []}
       keyExtractor={(b) => b.id}
-      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false); }} />}
+      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
+      ListEmptyComponent={!error ? <Text style={styles.empty}>Bu kategoride henüz askıda bir şey yok.</Text> : undefined}
       ListHeaderComponent={
         <View style={styles.hero}>
-          <Text style={styles.heroTitle}>Birini de doyur, birini de giydir.</Text>
+          <Text style={styles.heroTitle}>Yakınımda</Text>
           <Text style={styles.heroText}>Yakındaki bir işletmeye askıda yemek ya da giyim bırak.</Text>
           <Link href="/explore" style={styles.link}>Nasıl çalışır? →</Link>
+          <View style={styles.chips}>
+            {FILTERS.map((f) => (
+              <Pressable
+                key={f.key}
+                onPress={() => setFilter(f.key)}
+                style={[styles.chip, filter === f.key && styles.chipOn]}
+              >
+                <Text style={[styles.chipText, filter === f.key && { color: '#fff' }]}>{f.label}</Text>
+              </Pressable>
+            ))}
+          </View>
+          {locNote && <Text style={styles.note}>{locNote}</Text>}
           {error && <Text style={styles.error}>API’ye ulaşılamadı: {error}</Text>}
         </View>
       }
       renderItem={({ item: b }) => (
         <Pressable style={styles.card} onPress={() => router.push(`/nokta/${b.id}`)}>
           <View style={{ flex: 1 }}>
-            <Text style={styles.category}>{CATEGORY_LABELS[b.category]}</Text>
+            <Text style={styles.category}>{upperTr(CATEGORY_LABELS[b.category])}</Text>
             <Text style={styles.name}>{b.name}</Text>
-            <Text style={styles.meta}>{b.district} · {formatTRY(b.unitPriceKurus)}</Text>
+            <Text style={styles.meta}>
+              {b.district} · {formatTRY(b.unitPriceKurus)}
+              {b.distanceKm !== undefined ? ` · 📍 ${formatDistance(b.distanceKm)}` : ''}
+            </Text>
+            {b.listings.slice(0, 2).map((l) => (
+              <Text key={l.id} style={styles.listing}>
+                • {l.title} ×{l.quantity}
+                {l.availableUntil ? ` · ${untilLabel(l.availableUntil)}` : ''}
+              </Text>
+            ))}
           </View>
           <View style={{ alignItems: 'center' }}>
-            <Text style={styles.balance}>{b.balanceUnits}</Text>
+            <Text style={styles.balance}>{totalAvailable(b)}</Text>
             <Text style={styles.meta}>askıda</Text>
           </View>
         </Pressable>
@@ -66,10 +161,17 @@ const styles = StyleSheet.create({
   heroTitle: { fontSize: 24, fontWeight: '700', color: Brand.ink },
   heroText: { fontSize: 15, color: Brand.muted },
   link: { color: Brand.primary, fontWeight: '600', marginTop: 4 },
+  chips: { flexDirection: 'row', gap: 8, marginTop: 8 },
+  chip: { paddingHorizontal: 16, paddingVertical: 8, borderRadius: 999, borderWidth: 1, borderColor: '#ddd', backgroundColor: '#fff' },
+  chipOn: { backgroundColor: Brand.primary, borderColor: Brand.primary },
+  chipText: { fontSize: 14, fontWeight: '600', color: Brand.ink },
+  note: { fontSize: 12, color: Brand.muted, marginTop: 4 },
+  empty: { textAlign: 'center', color: Brand.muted, marginTop: 24 },
   error: { color: '#c92a2a', marginTop: 8 },
   card: { flexDirection: 'row', backgroundColor: '#fff', borderRadius: 16, padding: 16, borderWidth: 1, borderColor: '#eee' },
-  category: { fontSize: 11, fontWeight: '700', color: Brand.primary, textTransform: 'uppercase' },
+  category: { fontSize: 11, fontWeight: '700', color: Brand.primary },
   name: { fontSize: 16, fontWeight: '600', marginTop: 2, color: Brand.ink },
   meta: { fontSize: 13, color: Brand.muted, marginTop: 2 },
+  listing: { fontSize: 13, color: Brand.ink, marginTop: 2 },
   balance: { fontSize: 26, fontWeight: '700', color: Brand.leaf },
 });
