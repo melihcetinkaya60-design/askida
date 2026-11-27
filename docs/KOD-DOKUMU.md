@@ -3,7 +3,30 @@
 Her commit'te hangi dosyaların değiştiği. En yeni üstte. Bu dosya `scripts/kod-dokumu.sh` ile otomatik üretilir; elle düzenlemeyin.
 Özet açıklamalar için [GUNCELLEMELER.md](GUNCELLEMELER.md).
 
-Toplam commit: 18 · Son güncelleme: 27.11.2026 15:21
+Toplam commit: 20 · Son güncelleme: 27.11.2026 18:05
+
+## 27.11.2026 18:05 · `6658f6c` · Sayaç: şu an askıda sayısı bağıştan / esnafın eklediği olarak ayrıldı (API, web, mobil)
+
+| Dosya | + | − |
+|---|---:|---:|
+| `apps/api/src/routes/businesses.ts` | 3 | 1 |
+| `apps/api/src/routes/public.ts` | 6 | 2 |
+| `apps/mobile/src/app/index.tsx` | 5 | 8 |
+| `apps/mobile/src/app/nokta/[id].tsx` | 2 | 0 |
+| `apps/web/src/app/q/[slug]/page.tsx` | 3 | 2 |
+| `apps/web/src/app/seffaflik/page.tsx` | 3 | 2 |
+| `apps/web/src/components/BusinessCard.tsx` | 3 | 2 |
+| `apps/web/src/components/BusinessMap.tsx` | 2 | 1 |
+| `apps/web/src/components/LiveCounter.tsx` | 14 | 5 |
+| `docs/GUNCELLEMELER.md` | 5 | 0 |
+| `packages/shared/src/index.ts` | 20 | 7 |
+| `pnpm-lock.yaml` | (bağımlılık kilidi) | |
+
+## 27.11.2026 15:21 · `11a5b69` · Kod dökümü güncellendi
+
+| Dosya | + | − |
+|---|---:|---:|
+| `docs/KOD-DOKUMU.md` | 98 | 1 |
 
 ## 27.11.2026 15:21 · `a14db81` · Web iyileştirmeleri: yasal sayfalar, SEO ve paylaşım görselleri, şeffaflık, etki haritası, esnaf vitrini, kurumsal, aylık rapor, filtreler, paylaşım kartları, erişilebilirlik
 
