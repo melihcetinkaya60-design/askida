@@ -3,7 +3,104 @@
 Her commit'te hangi dosyaların değiştiği. En yeni üstte. Bu dosya `scripts/kod-dokumu.sh` ile otomatik üretilir; elle düzenlemeyin.
 Özet açıklamalar için [GUNCELLEMELER.md](GUNCELLEMELER.md).
 
-Toplam commit: 16 · Son güncelleme: 26.11.2026 17:31
+Toplam commit: 18 · Son güncelleme: 27.11.2026 15:21
+
+## 27.11.2026 15:21 · `a14db81` · Web iyileştirmeleri: yasal sayfalar, SEO ve paylaşım görselleri, şeffaflık, etki haritası, esnaf vitrini, kurumsal, aylık rapor, filtreler, paylaşım kartları, erişilebilirlik
+
+| Dosya | + | − |
+|---|---:|---:|
+| `apps/api/package.json` | 1 | 0 |
+| `apps/api/prisma/migrations/20261127100000_web_improvements/migration.sql` | 24 | 0 |
+| `apps/api/prisma/schema.prisma` | 19 | 0 |
+| `apps/api/prisma/seed.ts` | 17 | 1 |
+| `apps/api/src/jobs/consistency-check.ts` | 56 | 0 |
+| `apps/api/src/lib/geo.ts` | 13 | 0 |
+| `apps/api/src/lib/memory.ts` | 39 | 0 |
+| `apps/api/src/lib/opening-hours.test.ts` | 42 | 0 |
+| `apps/api/src/lib/story.test.ts` | 27 | 0 |
+| `apps/api/src/lib/story.ts` | 42 | 0 |
+| `apps/api/src/lib/tc.ts` | 5 | 0 |
+| `apps/api/src/routes/business-panel.ts` | 18 | 2 |
+| `apps/api/src/routes/businesses.ts` | 16 | 4 |
+| `apps/api/src/routes/corporate.ts` | 24 | 0 |
+| `apps/api/src/routes/donations.ts` | 2 | 1 |
+| `apps/api/src/routes/public.ts` | 148 | 0 |
+| `apps/api/src/routes/tracking.ts` | 37 | 0 |
+| `apps/api/src/server.ts` | 5 | 0 |
+| `apps/web/public/file.svg` | 0 | 1 |
+| `apps/web/public/globe.svg` | 0 | 1 |
+| `apps/web/public/next.svg` | 0 | 1 |
+| `apps/web/public/vercel.svg` | 0 | 1 |
+| `apps/web/public/window.svg` | 0 | 1 |
+| `apps/web/src/app/api/paylas/etki/route.tsx` | 25 | 0 |
+| `apps/web/src/app/api/paylas/sertifika/[code]/route.tsx` | 26 | 0 |
+| `apps/web/src/app/apple-icon.png` | bin | bin |
+| `apps/web/src/app/cerez/page.tsx` | 36 | 0 |
+| `apps/web/src/app/error.tsx` | 16 | 0 |
+| `apps/web/src/app/esnaf-vitrini/page.tsx` | 42 | 0 |
+| `apps/web/src/app/etki-haritasi/page.tsx` | 35 | 0 |
+| `apps/web/src/app/favicon.ico` | bin | bin |
+| `apps/web/src/app/giris/isletme/page.tsx` | 1 | 1 |
+| `apps/web/src/app/gizlilik/page.tsx` | 59 | 0 |
+| `apps/web/src/app/global-error.tsx` | 21 | 0 |
+| `apps/web/src/app/globals.css` | 15 | 0 |
+| `apps/web/src/app/hesabim/bagislar/[id]/makbuz/page.tsx` | 2 | 2 |
+| `apps/web/src/app/hesabim/bagislar/page.tsx` | 13 | 2 |
+| `apps/web/src/app/hesabim/page.tsx` | 4 | 4 |
+| `apps/web/src/app/hesabim/rapor/page.tsx` | 97 | 0 |
+| `apps/web/src/app/icon.png` | bin | bin |
+| `apps/web/src/app/isletmeler-icin/page.tsx` | 63 | 0 |
+| `apps/web/src/app/kullanim-sartlari/page.tsx` | 63 | 0 |
+| `apps/web/src/app/kurumsal/CorporateForm.tsx` | 52 | 0 |
+| `apps/web/src/app/kurumsal/page.tsx` | 24 | 0 |
+| `apps/web/src/app/kvkk/page.tsx` | 69 | 0 |
+| `apps/web/src/app/layout.tsx` | 40 | 16 |
+| `apps/web/src/app/nasil-calisir/page.tsx` | 77 | 0 |
+| `apps/web/src/app/noktalar/NearbyButton.tsx` | 49 | 0 |
+| `apps/web/src/app/noktalar/page.tsx` | 55 | 15 |
+| `apps/web/src/app/not-found.tsx` | 18 | 0 |
+| `apps/web/src/app/opengraph-image.tsx` | 25 | 0 |
+| `apps/web/src/app/page.tsx` | 55 | 6 |
+| `apps/web/src/app/panel/page.tsx` | 8 | 4 |
+| `apps/web/src/app/q/[slug]/DonateForm.tsx` | 9 | 4 |
+| `apps/web/src/app/q/[slug]/layout.tsx` | 20 | 0 |
+| `apps/web/src/app/q/[slug]/opengraph-image.tsx` | 37 | 0 |
+| `apps/web/src/app/q/[slug]/page.tsx` | 1 | 1 |
+| `apps/web/src/app/robots.ts` | 9 | 0 |
+| `apps/web/src/app/seffaflik/page.tsx` | 89 | 0 |
+| `apps/web/src/app/sertifika/[code]/PrintButton.tsx` | 1 | 1 |
+| `apps/web/src/app/sertifika/[code]/page.tsx` | 11 | 3 |
+| `apps/web/src/app/sitemap.ts` | 19 | 0 |
+| `apps/web/src/app/sss/page.tsx` | 52 | 0 |
+| `apps/web/src/components/BadgeChip.tsx` | 9 | 0 |
+| `apps/web/src/components/BusinessCard.tsx` | 3 | 1 |
+| `apps/web/src/components/BusinessMap.tsx` | 2 | 2 |
+| `apps/web/src/components/CookieBanner.tsx` | 50 | 0 |
+| `apps/web/src/components/Footer.tsx` | 63 | 0 |
+| `apps/web/src/components/HeaderNav.tsx` | 49 | 6 |
+| `apps/web/src/components/ImpactMap.tsx` | 29 | 0 |
+| `apps/web/src/components/ImpactMapLoader.tsx` | 8 | 0 |
+| `apps/web/src/components/LegalPage.tsx` | 33 | 0 |
+| `apps/web/src/components/LiveCounter.tsx` | 14 | 0 |
+| `apps/web/src/components/NotificationBell.tsx` | 2 | 2 |
+| `apps/web/src/components/OpenChip.tsx` | 8 | 0 |
+| `apps/web/src/components/OpeningHoursEditor.tsx` | 74 | 0 |
+| `apps/web/src/components/ReserveButton.tsx` | 2 | 2 |
+| `apps/web/src/components/ShareButtons.tsx` | 56 | 0 |
+| `apps/web/src/components/StoryList.tsx` | 17 | 0 |
+| `apps/web/src/lib/api.ts` | 9 | 0 |
+| `apps/web/src/lib/shareImage.tsx` | 53 | 0 |
+| `apps/web/src/lib/site.ts` | 8 | 0 |
+| `apps/web/src/lib/types.ts` | 1 | 0 |
+| `docs/GUNCELLEMELER.md` | 14 | 0 |
+| `docs/ozellikler/web-iyilestirmeleri-spec.md` | 42 | 0 |
+| `packages/shared/src/index.ts` | 131 | 0 |
+
+## 26.11.2026 17:31 · `b1543f8` · Kod dökümü güncellendi
+
+| Dosya | + | − |
+|---|---:|---:|
+| `docs/KOD-DOKUMU.md` | 14 | 1 |
 
 ## 26.11.2026 17:31 · `6e6590f` · Alan adı araştırması (docs/alan-adi.md)
 
