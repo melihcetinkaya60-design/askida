@@ -50,7 +50,7 @@ export function NotificationBell() {
       <button onClick={toggle} aria-label="Bildirimler" className="relative text-lg hover:text-brand">
         <span aria-hidden>🔔</span>
         {data.unread > 0 && (
-          <span className="absolute -right-2 -top-2 min-w-4 rounded-full bg-brand px-1 text-center text-[10px] font-bold leading-4 text-white">
+          <span className="absolute -right-2 -top-2 min-w-4 rounded-full bg-brand-dark px-1 text-center text-[10px] font-bold leading-4 text-white">
             {data.unread}
           </span>
         )}
@@ -67,7 +67,7 @@ export function NotificationBell() {
               </li>
             ))}
           </ul>
-          <Link href="/hesabim/bildirimler" onClick={() => setOpen(false)} className="block p-2 text-center text-sm font-semibold text-brand hover:underline">
+          <Link href="/hesabim/bildirimler" onClick={() => setOpen(false)} className="block p-2 text-center text-sm font-semibold text-brand-dark hover:underline">
             Tümünü gör
           </Link>
         </div>

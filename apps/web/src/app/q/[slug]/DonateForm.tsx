@@ -11,6 +11,7 @@ export function DonateForm({ businessId, unitPriceKurus }: { businessId: string;
   const [units, setUnits] = useState(1);
   const [state, setState] = useState<"idle" | "sending" | "done" | "error">("idle");
   const [poolConsent, setPoolConsent] = useState(true);
+  const [storyConsent, setStoryConsent] = useState(false);
   const [message, setMessage] = useState("");
   // Aynı form gönderimi tekrarlanırsa (çift tık, ağ hatası) aynı anahtar gider → çift bağış olmaz.
   const key = useRef<string>(crypto.randomUUID());
@@ -21,7 +22,7 @@ export function DonateForm({ businessId, unitPriceKurus }: { businessId: string;
       await api("/donations", {
         method: "POST",
         ...(token ? { token } : {}),
-        body: JSON.stringify({ businessId, units, idempotencyKey: key.current, poolConsent }),
+        body: JSON.stringify({ businessId, units, idempotencyKey: key.current, poolConsent, storyConsent }),
       });
       setState("done");
       setMessage(`Teşekkürler! ${units} adet askıya bırakıldı.`);
@@ -39,7 +40,7 @@ export function DonateForm({ businessId, unitPriceKurus }: { businessId: string;
           <button
             key={n}
             onClick={() => setUnits(n)}
-            className={`h-12 w-12 rounded-full font-semibold ring-1 ${units === n ? "bg-brand text-white ring-brand" : "bg-white ring-ink/15"}`}
+            className={`h-12 w-12 rounded-full font-semibold ring-1 ${units === n ? "bg-brand-dark text-white ring-brand" : "bg-white ring-ink/15"}`}
           >
             {n}
           </button>
@@ -48,7 +49,7 @@ export function DonateForm({ businessId, unitPriceKurus }: { businessId: string;
       <button
         onClick={donate}
         disabled={state === "sending"}
-        className="w-full rounded-full bg-brand py-3 font-semibold text-white hover:bg-brand-dark disabled:opacity-60"
+        className="w-full rounded-full bg-brand-dark py-3 font-semibold text-white hover:bg-[#9a3412] disabled:opacity-60"
       >
         {state === "sending" ? "Gönderiliyor…" : `${formatTRY(unitPriceKurus * units)} bağışla`}
       </button>
@@ -57,12 +58,16 @@ export function DonateForm({ businessId, unitPriceKurus }: { businessId: string;
         <input type="checkbox" checked={poolConsent} onChange={(e) => setPoolConsent(e.target.checked)} className="mt-1" />
         30 gün kullanılmazsa yakındaki, ihtiyacın yoğun olduğu bir işletmeye aktarılsın
       </label>
+      <label className="flex items-start gap-2 text-sm text-ink/80">
+        <input type="checkbox" checked={storyConsent} onChange={(e) => setStoryConsent(e.target.checked)} className="mt-1" />
+        Bağışım ulaştığında anonim hikâye olarak paylaşılabilir
+      </label>
       <p className="text-xs text-ink/50">Geliştirme modu: ödeme sahte sağlayıcıyla alınır, kart bilgisi istenmez.</p>
       {message && (
         <p className={`text-sm ${state === "error" ? "text-red-600" : "text-leaf"}`} role="status">{message}</p>
       )}
       {state === "done" && token && (
-        <Link href="/hesabim/bagislar" className="block text-sm font-semibold text-brand hover:underline">Bağışını takip et →</Link>
+        <Link href="/hesabim/bagislar" className="block text-sm font-semibold text-brand-dark hover:underline">Bağışını takip et →</Link>
       )}
     </div>
   );

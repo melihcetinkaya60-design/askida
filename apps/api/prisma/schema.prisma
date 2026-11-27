@@ -74,6 +74,8 @@ model Business {
   /// Kapıdaki QR sticker'ın taşıdığı kısa kimlik.
   qrSlug              String        @unique
   active              Boolean       @default(true)
+  /// Çalışma saatleri: { mon: [["09:00","22:00"]], ... } (İstanbul saati). Boşsa bilinmiyor.
+  openingHours        Json?
   staff               User[]
   donations           Donation[]
   redemptions         Redemption[]
@@ -122,6 +124,8 @@ model Donation {
   pooledTo             Donation[]     @relation("DonationPool")
   /// Havuz aktarımında hedef birim fiyatına tam bölünmeyen artan kuruş (şeffaflık).
   pooledRemainderKurus Int            @default(0)
+  /// Bağış ulaşınca anonim hikâye olarak herkese açık paylaşılabilsin mi.
+  storyConsent         Boolean        @default(false)
   redemptions          Redemption[]
 
   @@index([businessId, createdAt])
@@ -260,4 +264,19 @@ model Reservation {
   @@index([userId, createdAt])
   @@index([businessId, createdAt])
   @@index([listingId])
+}
+
+/// Kurumsal bağış başvurusu (e-posta gönderilmez; yalnızca kayıt). IP ham saklanmaz.
+model CorporateInquiry {
+  id                    String   @id @default(cuid())
+  companyName           String
+  contactName           String
+  email                 String
+  phone                 String?
+  estimatedMonthlyUnits Int?
+  message               String
+  ipHash                String?
+  createdAt             DateTime @default(now())
+
+  @@index([createdAt])
 }

@@ -26,7 +26,7 @@ export default function BusinessMap({ points }: { points: BusinessSummary[] }) {
           >
             <Popup>
               <p className="font-semibold">{b.name}</p>
-              <p>Askıda: {totalAvailable(b)}</p>
+              <p>Askıda: {totalAvailable(b)}{b.openNow != null && ` · ${b.openNow ? "Şu an açık" : "Şu an kapalı"}`}</p>
               <p className="text-xs">{statsLine(b.stats)}</p>
               {b.listings.slice(0, 2).map((l) => (
                 <p key={l.id}>
@@ -38,7 +38,7 @@ export default function BusinessMap({ points }: { points: BusinessSummary[] }) {
                   </span>
                 </p>
               ))}
-              <Link href={`/q/${b.qrSlug}`} className="font-semibold text-brand">Detay →</Link>
+              <Link href={`/q/${b.qrSlug}`} className="font-semibold text-brand-dark">Detay →</Link>
             </Popup>
           </CircleMarker>
         );

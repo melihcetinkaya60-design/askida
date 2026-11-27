@@ -1,14 +1,17 @@
 import { randomInt } from "node:crypto";
 import type { FastifyInstance } from "fastify";
+import { z } from "zod";
 import {
   markNotificationsReadSchema,
   type CertificatePublic,
   type ImpactResponse,
+  type MonthlyReport,
   type NotificationItem,
   type NotificationsResponse,
 } from "@askida/shared";
 import { prisma } from "../db.js";
 import { isUniqueViolation } from "../lib/tx.js";
+import { startOfMonthIstanbul, startOfNextMonthIstanbul } from "../lib/geo.js";
 
 /** Karışabilecek karakterler (0/O, 1/I/L) çıkarıldı. */
 const CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
@@ -72,6 +75,40 @@ export async function trackingRoutes(app: FastifyInstance) {
       totalUnits: total._sum.units ?? 0,
     };
     return res;
+  });
+
+  // Aylık etki raporu (İstanbul ayı): bağışçının bağışları ve ulaşan birimleri; ihtiyaç sahibi bilgisi yok.
+  app.get("/me/report", { preHandler: app.authenticate }, async (req, reply) => {
+    const q = z.object({ month: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/).optional() }).safeParse(req.query);
+    if (!q.success) return reply.code(400).send({ error: "Ay YYYY-MM biçiminde olmalı" });
+    const month = q.data.month ?? new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Istanbul" }).format(new Date()).slice(0, 7);
+    const range = { gte: startOfMonthIstanbul(undefined, month), lt: startOfNextMonthIstanbul(month) };
+    const donorId = req.user.sub;
+    // Havuz aktarımı kayıtları aynı bağışın devamıdır; çift sayılmaz.
+    const donationWhere = { donorId, status: "PAID" as const, pooledFromId: null, createdAt: range };
+    const [perBusiness, sums, usedUnits] = await Promise.all([
+      prisma.donation.groupBy({ by: ["businessId"], where: donationWhere, _sum: { units: true } }),
+      prisma.donation.aggregate({ where: donationWhere, _sum: { units: true, amountKurus: true, commissionKurus: true } }),
+      prisma.redemption.count({ where: { donation: { donorId }, createdAt: range } }),
+    ]);
+    const biz = await prisma.business.findMany({
+      where: { id: { in: perBusiness.map((p) => p.businessId) } },
+      select: { id: true, name: true, district: true },
+    });
+    const byId = new Map(biz.map((b) => [b.id, b]));
+    const businesses = perBusiness
+      .map((p) => ({ name: byId.get(p.businessId)!.name, district: byId.get(p.businessId)!.district, units: p._sum.units ?? 0 }))
+      .sort((a, b) => b.units - a.units);
+    const report: MonthlyReport = {
+      month,
+      donatedUnits: sums._sum.units ?? 0,
+      usedUnits,
+      amountKurus: sums._sum.amountKurus ?? 0,
+      commissionKurus: sums._sum.commissionKurus ?? 0,
+      districts: [...new Set(businesses.map((b) => b.district))].sort((a, b) => a.localeCompare(b, "tr")),
+      businesses,
+    };
+    return report;
   });
 
   app.get("/me/notifications", { preHandler: app.authenticate }, async (req) => {

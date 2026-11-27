@@ -14,16 +14,18 @@ import {
   untilLabel,
   type BusinessSummary,
   type Category,
+  type OpeningHours,
   type ReservationItem,
 } from "@askida/shared";
 import QRCode from "qrcode";
 import { api } from "@/lib/api";
 import { ListingBadge } from "@/components/ListingBadge";
+import { OpeningHoursEditor } from "@/components/OpeningHoursEditor";
 import { validate } from "@/lib/authUi";
 import { isBusinessRole, useAuth } from "@/lib/auth";
 
 type Summary = {
-  business: { id: string; name: string; qrSlug: string; balanceUnits: number; unitPriceKurus: number; dailyLimitPerPerson: number };
+  business: { id: string; name: string; qrSlug: string; balanceUnits: number; unitPriceKurus: number; dailyLimitPerPerson: number; openingHours?: OpeningHours | null };
   todayRedemptions: number;
   todayDiscountRevenueKurus?: number;
   recentDonations: { id: string; units: number; amountKurus: number; createdAt: string }[];
@@ -177,7 +179,7 @@ export default function Panel() {
     return (
       <section className="mx-auto max-w-sm px-5 py-16 text-center">
         <p className="font-semibold">Bu sayfa işletmeler içindir.</p>
-        <Link href="/" className="mt-3 inline-block text-brand hover:underline">Ana sayfaya dön</Link>
+        <Link href="/" className="mt-3 inline-block text-brand-dark hover:underline">Ana sayfaya dön</Link>
       </section>
     );
   }
@@ -220,7 +222,7 @@ export default function Panel() {
       <button
         onClick={() => redeem()}
         disabled={busy || b.balanceUnits === 0}
-        className="mt-3 w-full rounded-full bg-brand py-5 text-lg font-bold text-white hover:bg-brand-dark disabled:opacity-50"
+        className="mt-3 w-full rounded-full bg-brand-dark py-5 text-lg font-bold text-white hover:bg-[#9a3412] disabled:opacity-50"
       >
         {b.balanceUnits === 0 ? "Bağış bakiyesi yok" : "Bağış bakiyesinden 1 düş"}
       </button>
@@ -236,7 +238,7 @@ export default function Panel() {
                 </p>
               </div>
               <div className="flex gap-2">
-                <button onClick={() => redeem(l.id)} disabled={busy} className="rounded-full bg-brand px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">
+                <button onClick={() => redeem(l.id)} disabled={busy} className="rounded-full bg-brand-dark px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">
                   1 düş
                 </button>
                 <button onClick={() => removeListing(l.id)} className="rounded-full px-3 py-2 text-sm text-ink/50 hover:text-red-600" title="Askıdan kaldır">
@@ -306,6 +308,8 @@ export default function Panel() {
           </li>
         ))}
       </ul>
+
+      {user.role === "BUSINESS_OWNER" && token && <OpeningHoursEditor token={token} initial={b.openingHours} />}
 
       {qrUrl && (
         <div className="mt-10 rounded-2xl bg-white p-4 text-center ring-1 ring-ink/10 print:ring-0">

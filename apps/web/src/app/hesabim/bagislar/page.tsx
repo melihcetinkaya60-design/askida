@@ -13,6 +13,7 @@ import {
   type DonationsResponse,
   type ImpactResponse,
 } from "@askida/shared";
+import { ShareButtons } from "@/components/ShareButtons";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { cardCls } from "@/lib/authUi";
@@ -62,8 +63,18 @@ export default function BagislarimPage() {
 
       {impact && (
         <p className={`${cardCls} mt-6 text-lg font-semibold`}>
-          Toplam {impact.totalUnits} askı bıraktın, {possessiveTr(impact.usedUnits)} ihtiyaç sahibine ulaştı.
+          Toplam {impact.totalUnits} askı bıraktın, {impact.usedUnits > 0 ? `${possessiveTr(impact.usedUnits)} ihtiyaç sahibine ulaştı` : "henüz ihtiyaç sahibine ulaşmadı"}.
         </p>
+      )}
+
+      {impact && impact.totalUnits > 0 && (
+        <div className="mt-4">
+          <ShareButtons
+            imageUrl="/api/paylas/etki"
+            fileName="askida-etki.png"
+            text="Askıda ile yerel esnafa askı bırakıyorum. #Askıda"
+          />
+        </div>
       )}
 
       {impact && (
@@ -104,7 +115,7 @@ export default function BagislarimPage() {
                 {d.usedUnits}/{d.units} kullanıldı · {formatTRY(d.amountKurus)}
                 {d.pooledTo && <> · Aktarıldı: {d.pooledTo}</>}
               </p>
-              <p className="mt-1 text-xs font-semibold text-brand">Makbuz →</p>
+              <p className="mt-1 text-xs font-semibold text-brand-dark">Makbuz →</p>
             </Link>
           </li>
         ))}

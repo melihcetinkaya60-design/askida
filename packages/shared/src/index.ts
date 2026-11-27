@@ -201,6 +201,8 @@ export const createDonationSchema = z.object({
   idempotencyKey: z.string().uuid(),
   /** Bağış 30 gün kullanılmazsa yakındaki yoğun bir işletmeye aktarılabilsin mi (bakiye havuzu). */
   poolConsent: z.boolean().default(true),
+  /** Bağış ulaştığında anonim hikâye olarak herkese açık paylaşılabilsin mi (varsayılan kapalı). */
+  storyConsent: z.boolean().default(false),
 });
 export type CreateDonationInput = z.infer<typeof createDonationSchema>;
 
@@ -303,6 +305,8 @@ export type BusinessSummary = {
   listings: ListingSummary[];
   stats: BusinessStats;
   distanceKm?: number;
+  /** Şu an açık mı (İstanbul saati). Çalışma saati girilmemişse null. */
+  openNow: boolean | null;
 };
 
 /** "42 bırakıldı · 37 ulaştı · şu an 5 porsiyon, 1 giyim askıda" */
@@ -448,3 +452,130 @@ export function untilLabel(iso: string): string {
   const t = new Date(iso).toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Istanbul" });
   return `son ${t}`;
 }
+
+
+// ---- Web iyileştirmeleri: herkese açık istatistikler, çalışma saatleri, kurumsal başvuru ----
+
+export type PublicStats = {
+  donatedUnits: number;
+  usedUnits: number;
+  /** Şu an askıda bekleyen birim (bakiye + ilanlar). */
+  nowUnits: number;
+  totalAmountKurus: number;
+  toBusinessKurus: number;
+  commissionKurus: number;
+  businessCount: number;
+  donorCount: number;
+  districts: { district: string; donatedUnits: number; usedUnits: number }[];
+  updatedAt: string;
+};
+
+export type ImpactMapItem = {
+  district: string;
+  lat: number;
+  lng: number;
+  usedUnits: number;
+  donatedUnits: number;
+  businessCount: number;
+};
+
+/** Anonim hikâye. `at` yalnızca gün (YYYY-MM-DD, İstanbul); kesin saat asla dönmez. */
+export type Story = { id: string; at: string; district: string; category: Category; text: string };
+
+export type TopBusinessBadge = "Altın Askı" | "Gümüş Askı" | "Bronz Askı";
+export type TopBusiness = {
+  id: string;
+  name: string;
+  district: string;
+  category: Category;
+  qrSlug: string;
+  usedUnits: number;
+  badge: TopBusinessBadge | null;
+};
+
+/** Bu ayki ulaşan askı sayısından rozet. */
+export function badgeForUnits(usedUnits: number): TopBusinessBadge | null {
+  if (usedUnits >= 50) return "Altın Askı";
+  if (usedUnits >= 20) return "Gümüş Askı";
+  if (usedUnits >= 5) return "Bronz Askı";
+  return null;
+}
+
+export type MonthlyReport = {
+  /** YYYY-MM */
+  month: string;
+  donatedUnits: number;
+  usedUnits: number;
+  amountKurus: number;
+  commissionKurus: number;
+  districts: string[];
+  businesses: { name: string; district: string; units: number }[];
+};
+
+export const DAY_KEYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"] as const;
+export type DayKey = (typeof DAY_KEYS)[number];
+export const DAY_LABELS_TR: Record<DayKey, string> = {
+  mon: "Pazartesi", tue: "Salı", wed: "Çarşamba", thu: "Perşembe", fri: "Cuma", sat: "Cumartesi", sun: "Pazar",
+};
+/** [açılış, kapanış] "HH:MM". Kapanış açılıştan küçükse aralık gece yarısını geçer (18:00–02:00). */
+export type OpeningRange = [string, string];
+export type OpeningHours = Partial<Record<DayKey, OpeningRange[]>>;
+
+const hhmm = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Saat SS:DD biçiminde olmalı");
+const rangeSchema = z
+  .tuple([hhmm, hhmm])
+  .refine(([a, b]) => a !== b, "Açılış ve kapanış saati aynı olamaz");
+const dayRanges = z.array(rangeSchema).max(3, "Günde en fazla 3 aralık girilebilir");
+export const openingHoursSchema = z
+  .object({
+    mon: dayRanges.optional(),
+    tue: dayRanges.optional(),
+    wed: dayRanges.optional(),
+    thu: dayRanges.optional(),
+    fri: dayRanges.optional(),
+    sat: dayRanges.optional(),
+    sun: dayRanges.optional(),
+  })
+  .strict();
+
+const WEEKDAY_TO_KEY: Record<string, DayKey> = { Mon: "mon", Tue: "tue", Wed: "wed", Thu: "thu", Fri: "fri", Sat: "sat", Sun: "sun" };
+const istanbulParts = new Intl.DateTimeFormat("en-US", {
+  timeZone: "Europe/Istanbul",
+  weekday: "short",
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23",
+});
+
+const toMin = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
+
+/** Verilen an (İstanbul saati) işletme açık mı? Gece yarısını geçen aralıkları destekler. */
+export function isOpenAt(hours: OpeningHours, date: Date = new Date()): boolean {
+  const parts = istanbulParts.formatToParts(date);
+  const get = (t: string) => parts.find((p) => p.type === t)?.value ?? "";
+  const today = WEEKDAY_TO_KEY[get("weekday")];
+  if (!today) return false;
+  const m = Number(get("hour")) * 60 + Number(get("minute"));
+  const yesterday = DAY_KEYS[(DAY_KEYS.indexOf(today) + 6) % 7]!;
+
+  for (const [open, close] of hours[today] ?? []) {
+    const o = toMin(open), c = toMin(close);
+    if (o < c ? m >= o && m < c : m >= o) return true;
+  }
+  // Dünden taşan gece yarısı aralıkları.
+  for (const [open, close] of hours[yesterday] ?? []) {
+    const o = toMin(open), c = toMin(close);
+    if (o > c && m < c) return true;
+  }
+  return false;
+}
+
+export const corporateInquirySchema = z.object({
+  companyName: z.string().trim().min(2).max(120),
+  contactName: z.string().trim().min(2).max(80),
+  email: z.string().trim().toLowerCase().email().max(160),
+  phone: z.string().trim().max(30).optional(),
+  estimatedMonthlyUnits: z.number().int().min(1).max(100000).optional(),
+  message: z.string().trim().min(10).max(2000),
+});
+export type CorporateInquiryInput = z.infer<typeof corporateInquirySchema>;

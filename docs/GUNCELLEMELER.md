@@ -2,6 +2,20 @@
 
 Projede yapılan her değişiklik en yeni üstte olacak şekilde buraya yazılır. Saatler İstanbul saatidir.
 
+## 27 Kasım 2026
+
+### 15:40 · Web iyileştirmeleri (15 madde)
+Tasarım: [docs/ozellikler/web-iyilestirmeleri-spec.md](ozellikler/web-iyilestirmeleri-spec.md).
+- **Yasal ve temel:** KVKK aydınlatma metni, gizlilik politikası, kullanım şartları, çerez politikası (taslak, hukukçu onayı gerekli; şirket bilgileri yer tutucu), çerez bildirimi bandı, özel 404 ve hata sayfaları, şablon görselleri temizlendi, Askıda ikonu (favicon, apple-icon).
+- **Paylaşım ve arama:** site geneli ve işletme sayfalarına özel paylaşım görselleri (WhatsApp/Instagram önizlemesi), sitemap.xml, robots.txt, SSS için yapılandırılmış veri.
+- **Yeni sayfalar:** İşletmeler için, Nasıl çalışır (bağışçı / işletme / ihtiyaç sahibi), SSS, Şeffaflık, Etki haritası (ilçe bazında), Esnaf vitrini (Altın/Gümüş/Bronz Askı rozetleri), Kurumsal (başvuru formu), Aylık etki raporu (yazdırılabilir).
+- **Anasayfa:** canlı etki sayacı, son anonim hikâyeler, ayın öne çıkan esnafı.
+- **Bağış noktaları:** "Şu an açık", "Son saat indirimli", "Bana en yakın" filtreleri; kartlarda açık/kapalı rozeti; panelde çalışma saatleri düzenleyici (işletme sahibi).
+- **Paylaşım kartları:** sertifika ve etki için Instagram hikâyesi boyutunda (1080×1920) görsel, telefonda doğrudan paylaşım.
+- **Gizlilik:** hikâyeler yalnızca bağışçı izin verirse (varsayılan kapalı), en az 2 saat gecikmeli ve zaman yuvarlanmış ("bu sabah", "dün akşam"); kurumsal başvurularda IP yalnızca özet olarak saklanır.
+- **Erişilebilirlik:** "İçeriğe geç" bağlantısı, görünür odak halkası, renk kontrastı AA (küçük yazılarda koyu turuncu), mobil menü.
+- **API:** `/public/stats`, `/public/impact-map`, `/public/stories`, `/public/top-businesses`, `PATCH /panel/business`, `/corporate-inquiries`, `/me/report`; 14 otomatik test geçiyor; `pnpm --filter @askida/api check:consistency` veri tutarlılık kontrolü.
+
 ## 26 Kasım 2026
 
 ### 17:35 · Alan adı araştırması

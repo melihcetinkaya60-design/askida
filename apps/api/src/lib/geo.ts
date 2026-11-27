@@ -13,3 +13,16 @@ export function startOfTodayIstanbul(now = new Date()): Date {
   const ymd = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Istanbul" }).format(now);
   return new Date(`${ymd}T00:00:00+03:00`);
 }
+
+/** İstanbul saatine göre ayın başlangıcı. `month` verilirse "YYYY-MM" ayı. */
+export function startOfMonthIstanbul(now = new Date(), month?: string): Date {
+  const ym = month ?? new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Istanbul" }).format(now).slice(0, 7);
+  return new Date(`${ym}-01T00:00:00+03:00`);
+}
+
+/** "YYYY-MM" ayının bir sonraki ayının başlangıcı (İstanbul). */
+export function startOfNextMonthIstanbul(month: string): Date {
+  const [y, m] = month.split("-").map(Number) as [number, number];
+  const next = m === 12 ? `${y + 1}-01` : `${y}-${String(m + 1).padStart(2, "0")}`;
+  return startOfMonthIstanbul(undefined, next);
+}

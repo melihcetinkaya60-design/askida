@@ -32,3 +32,12 @@ export async function listBusinesses(query = ""): Promise<BusinessSummary[] | nu
     return null; // API kapalıysa sayfa yine açılsın
   }
 }
+
+/** Herkese açık uçlar için: API kapalıysa null döner, sayfa yine açılır. */
+export async function tryApi<T>(path: string): Promise<T | null> {
+  try {
+    return await api<T>(path);
+  } catch {
+    return null;
+  }
+}

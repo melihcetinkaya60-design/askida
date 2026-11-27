@@ -13,7 +13,7 @@ export default async function QrPage({ params }: { params: Promise<{ slug: strin
 
   return (
     <section className="mx-auto max-w-lg px-5 py-12">
-      <p className="text-sm font-medium uppercase text-brand">{CATEGORY_LABELS[b.category]}</p>
+      <p className="text-sm font-medium uppercase text-brand-dark">{CATEGORY_LABELS[b.category]}</p>
       <h1 className="mt-1 text-3xl font-bold">{b.name}</h1>
       <p className="text-ink/60">{b.address}</p>
 

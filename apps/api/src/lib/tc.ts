@@ -10,3 +10,8 @@ const ALPHABET = "ABCDEFGHJKLMNPRSTUVYZ23456789"; // karışan karakterler (O/0,
 export function beneficiaryCode(): string {
   return Array.from({ length: 8 }, () => ALPHABET[randomInt(ALPHABET.length)]).join("");
 }
+
+/** IP adresi ham saklanmaz (KVKK); hız sınırı ve kötüye kullanım izi için HMAC özeti. */
+export function hashIp(ip: string): string {
+  return createHmac("sha256", env.TC_HASH_SECRET).update(`ip:${ip}`).digest("hex");
+}

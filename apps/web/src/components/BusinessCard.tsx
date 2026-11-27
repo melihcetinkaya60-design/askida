@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { OpenChip } from "@/components/OpenChip";
 import { ListingBadge } from "@/components/ListingBadge";
 import { CATEGORY_LABELS, formatTRY, statsLine, totalAvailable, untilLabel, type BusinessSummary } from "@askida/shared";
 
@@ -10,8 +11,9 @@ export function BusinessCard({ b }: { b: BusinessSummary }) {
     >
       <div className="flex items-start justify-between gap-3">
         <div>
-          <p className="text-xs font-medium uppercase tracking-wide text-brand">{CATEGORY_LABELS[b.category]}</p>
+          <p className="text-xs font-medium uppercase tracking-wide text-brand-dark">{CATEGORY_LABELS[b.category]}</p>
           <h3 className="mt-1 font-semibold">{b.name}</h3>
+          <OpenChip openNow={b.openNow} />
           <p className="text-sm text-ink/60">{b.district} · {b.address}</p>
         </div>
         <div className="text-right">

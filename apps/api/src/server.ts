@@ -8,6 +8,8 @@ import { businessRoutes } from "./routes/businesses.js";
 import { donationRoutes } from "./routes/donations.js";
 import { businessPanelRoutes } from "./routes/business-panel.js";
 import { trackingRoutes } from "./routes/tracking.js";
+import { publicRoutes } from "./routes/public.js";
+import { corporateRoutes } from "./routes/corporate.js";
 import { reservationRoutes } from "./routes/reservations.js";
 
 const app = Fastify({
@@ -21,6 +23,7 @@ const app = Fastify({
       "req.body.idToken",
       "req.body.phone",
       "req.body.owner.password",
+      "req.body.email",
     ],
   },
 });
@@ -44,6 +47,8 @@ await app.register(donationRoutes);
 await app.register(businessPanelRoutes);
 await app.register(trackingRoutes);
 await app.register(reservationRoutes);
+await app.register(publicRoutes);
+await app.register(corporateRoutes);
 
 // Beklenmeyen hatalarda iç detay istemciye sızmaz; log'a tam yığın yazılır.
 app.setErrorHandler<FastifyError>((err, req, reply) => {

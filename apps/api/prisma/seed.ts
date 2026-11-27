@@ -2,7 +2,7 @@
  * Geliştirme verisi: Beyoğlu ve Fatih pilot bölgesinden örnek (kurgusal) işletmeler
  * ve her biri için bir kasiyer hesabı. Gerçek işletme bilgisi DEĞİLDİR.
  */
-import { PrismaClient } from "@prisma/client";
+import { Prisma, PrismaClient } from "@prisma/client";
 import { hashPassword } from "../src/lib/password.js";
 
 const prisma = new PrismaClient();
@@ -15,6 +15,17 @@ const businesses = [
   { name: "Örnek İkinci El Mağaza (Demo)", category: "CLOTHING", district: "Fatih", address: "Demo Sk. No:3, Fatih", lat: 41.0082, lng: 28.9600, unitPriceKurus: 15000, qrSlug: "demo-ikinciel" },
 ] as const;
 
+const everyDay = (open: string, close: string) =>
+  Object.fromEntries(["mon", "tue", "wed", "thu", "fri", "sat", "sun"].map((d) => [d, [[open, close]]]));
+// Demo çalışma saatleri: dördü 08:00–23:00, biri (Giyim, ikinci el hariç) 18:00–02:00.
+const hoursBySlug: Record<string, object> = {
+  "demo-lokanta": everyDay("08:00", "23:00"),
+  "demo-pide": everyDay("08:00", "23:00"),
+  "demo-esnaf": everyDay("18:00", "02:00"),
+  "demo-giyim": everyDay("08:00", "23:00"),
+  "demo-ikinciel": everyDay("08:00", "23:00"),
+};
+
 async function main() {
   const cashierPassword = await hashPassword("kasiyer123");
   for (const [i, b] of businesses.entries()) {
@@ -22,6 +33,11 @@ async function main() {
       where: { qrSlug: b.qrSlug },
       update: {},
       create: { ...b, taxNumber: `000000000${i}`, balanceUnits: 3 },
+    });
+    // Idempotent: yalnızca henüz saat girilmemiş işletmeler güncellenir (sahibin düzenlemesi ezilmez).
+    await prisma.business.updateMany({
+      where: { id: business.id, openingHours: { equals: Prisma.DbNull } },
+      data: { openingHours: hoursBySlug[b.qrSlug] },
     });
     if ((await prisma.listing.count({ where: { businessId: business.id } })) === 0) {
       const tonight = new Date();

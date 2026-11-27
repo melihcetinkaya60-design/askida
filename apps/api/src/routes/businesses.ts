@@ -1,6 +1,6 @@
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
-import { CATEGORIES, listingPhase, type BusinessStats, type BusinessSummary, type Category } from "@askida/shared";
+import { CATEGORIES, isOpenAt, listingPhase, openingHoursSchema, type OpeningHours, type BusinessStats, type BusinessSummary, type Category } from "@askida/shared";
 import { prisma } from "../db.js";
 import { haversineKm } from "../lib/geo.js";
 
@@ -15,6 +15,7 @@ const publicSelect = {
   unitPriceKurus: true,
   balanceUnits: true,
   qrSlug: true,
+  openingHours: true,
 } as const;
 
 /** Süresi dolmamış, tükenmemiş ilanlar. */
@@ -43,7 +44,8 @@ function withListings() {
   };
 }
 
-type Row = Omit<BusinessSummary, "listings" | "stats"> & {
+type Row = Omit<BusinessSummary, "listings" | "stats" | "openNow"> & {
+  openingHours: unknown;
   listings: {
     id: string;
     title: string;
@@ -93,8 +95,13 @@ async function toSummaries(rows: Row[]): Promise<BusinessSummary[]> {
       if (l.category === "FOOD") nowFood += l.quantity;
       else nowClothing += l.quantity;
     }
+    // Biçimi bozuk (elle girilmiş) saat verisi "bilinmiyor" sayılır.
+    const parsedHours = b.openingHours == null ? null : openingHoursSchema.safeParse(b.openingHours);
+    const openNow = parsedHours?.success ? isOpenAt(parsedHours.data as OpeningHours, now) : null;
+    const { openingHours: _hours, ...rest } = b;
     return {
-      ...b,
+      ...rest,
+      openNow,
       listings: b.listings.map((l) => ({
         ...l,
         availableUntil: l.availableUntil?.toISOString() ?? null,
@@ -111,6 +118,8 @@ const listQuery = z.object({
   lat: z.coerce.number().min(-90).max(90).optional(),
   lng: z.coerce.number().min(-180).max(180).optional(),
   limit: z.coerce.number().int().min(1).max(100).default(50),
+  openNow: z.enum(["1", "0"]).optional(),
+  discount: z.enum(["1", "0"]).optional(),
 });
 
 export async function businessRoutes(app: FastifyInstance) {
@@ -118,7 +127,7 @@ export async function businessRoutes(app: FastifyInstance) {
   app.get("/businesses", async (req, reply) => {
     const q = listQuery.safeParse(req.query);
     if (!q.success) return reply.code(400).send({ error: "Geçersiz sorgu" });
-    const { category, district, lat, lng, limit } = q.data;
+    const { category, district, lat, lng, limit, openNow, discount } = q.data;
 
     const rows = await prisma.business.findMany({
       where: { active: true, ...(category && { category }), ...(district && { district }) },
@@ -127,6 +136,9 @@ export async function businessRoutes(app: FastifyInstance) {
     });
 
     let result: BusinessSummary[] = await toSummaries(rows);
+    // Filtreler limit'ten önce uygulanır. Çalışma saati bilinmeyen işletme "açık" sayılmaz.
+    if (openNow === "1") result = result.filter((b) => b.openNow === true);
+    if (discount === "1") result = result.filter((b) => b.listings.some((l) => l.phase === "DISCOUNT"));
     if (lat !== undefined && lng !== undefined) {
       result = result
         .map((b) => ({ ...b, distanceKm: Math.round(haversineKm(lat, lng, b.lat, b.lng) * 10) / 10 }))

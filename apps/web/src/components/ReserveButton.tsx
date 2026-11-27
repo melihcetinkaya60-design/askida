@@ -20,7 +20,7 @@ export function ReserveButton({ listingId, max }: { listingId: string; max: numb
 
   if (!user || !token) {
     return (
-      <Link href={`/giris/kullanici?next=${encodeURIComponent(pathname)}`} className="text-sm font-semibold text-brand hover:underline">
+      <Link href={`/giris/kullanici?next=${encodeURIComponent(pathname)}`} className="text-sm font-semibold text-brand-dark hover:underline">
         Rezerve etmek için giriş yap
       </Link>
     );
@@ -69,7 +69,7 @@ export function ReserveButton({ listingId, max }: { listingId: string; max: numb
       <button
         onClick={reserve}
         disabled={busy}
-        className="rounded-full bg-brand px-4 py-1.5 text-sm font-semibold text-white hover:bg-brand-dark disabled:opacity-60"
+        className="rounded-full bg-brand-dark px-4 py-1.5 text-sm font-semibold text-white hover:bg-[#9a3412] disabled:opacity-60"
       >
         {busy ? "…" : "Rezerve et"}
       </button>

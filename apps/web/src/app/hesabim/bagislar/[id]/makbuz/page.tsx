@@ -50,7 +50,7 @@ export default function MakbuzPage() {
     <section className="mx-auto max-w-xl px-5 py-12 print:max-w-none print:py-0">
       <Link href="/hesabim/bagislar" className="text-sm text-ink/60 hover:text-brand print:hidden">← Bağışlarım</Link>
       <div className="mt-3 rounded-3xl bg-white p-8 ring-1 ring-ink/10 print:rounded-none print:ring-0">
-        <p className="text-xl font-bold"><span className="text-brand">●</span> Askıda</p>
+        <p className="text-xl font-bold"><span className="text-brand-dark">●</span> Askıda</p>
         <h1 className="mt-4 text-2xl font-bold">Bağış makbuzu</h1>
         <p className="text-xs text-ink/50">No: {r.id}</p>
         <dl className="mt-6 divide-y divide-ink/10 text-sm">
@@ -65,7 +65,7 @@ export default function MakbuzPage() {
       </div>
       <button
         onClick={() => window.print()}
-        className="mt-6 w-full rounded-full bg-brand py-3 font-semibold text-white hover:bg-brand-dark print:hidden"
+        className="mt-6 w-full rounded-full bg-brand-dark py-3 font-semibold text-white hover:bg-[#9a3412] print:hidden"
       >
         Yazdır / PDF kaydet
       </button>

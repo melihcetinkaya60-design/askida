@@ -1,5 +1,6 @@
 import type { FastifyInstance } from "fastify";
-import { BENEFICIARY_DAILY_LIMIT, createListingSchema, locativeTr, redeemSchema, registerBeneficiarySchema } from "@askida/shared";
+import { z } from "zod";
+import { BENEFICIARY_DAILY_LIMIT, createListingSchema, locativeTr, openingHoursSchema, redeemSchema, registerBeneficiarySchema } from "@askida/shared";
 import { activeListingsWhere } from "./businesses.js";
 import { prisma } from "../db.js";
 import { startOfTodayIstanbul } from "../lib/geo.js";
@@ -14,7 +15,7 @@ export async function businessPanelRoutes(app: FastifyInstance) {
     const [business, todayRedemptions, recentDonations, discountSales] = await Promise.all([
       prisma.business.findUniqueOrThrow({
         where: { id: businessId },
-        select: { id: true, name: true, active: true, balanceUnits: true, unitPriceKurus: true, dailyLimitPerPerson: true, qrSlug: true },
+        select: { id: true, name: true, active: true, balanceUnits: true, unitPriceKurus: true, dailyLimitPerPerson: true, qrSlug: true, openingHours: true },
       }),
       prisma.redemption.count({ where: { businessId, createdAt: { gte: today } } }),
       prisma.donation.findMany({
@@ -127,6 +128,21 @@ export async function businessPanelRoutes(app: FastifyInstance) {
       if (err instanceof HttpError) return reply.code(err.status).send({ error: err.message });
       throw err;
     }
+  });
+
+  // Çalışma saatleri (İstanbul saati): yalnızca işletme sahibi. Kasiyer 403.
+  app.patch("/panel/business", { preHandler: app.requireStaff }, async (req, reply) => {
+    if (req.user.role !== "BUSINESS_OWNER") {
+      return reply.code(403).send({ error: "Çalışma saatlerini yalnızca işletme sahibi değiştirebilir" });
+    }
+    const body = z.object({ openingHours: openingHoursSchema }).safeParse(req.body);
+    if (!body.success) return reply.code(400).send({ error: "Geçersiz çalışma saatleri", details: body.error.flatten() });
+    const b = await prisma.business.update({
+      where: { id: req.user.businessId! },
+      data: { openingHours: body.data.openingHours },
+      select: { id: true, openingHours: true },
+    });
+    return b;
   });
 
   // ---- "Askıya ekle": işletmenin kendi artan ürünleri ----

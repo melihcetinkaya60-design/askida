@@ -110,7 +110,7 @@ export default function HesabimPage() {
         </div>
       )}
 
-      <div className={`${cardCls} mt-4 flex flex-col gap-2 text-sm font-semibold text-brand`}>
+      <div className={`${cardCls} mt-4 flex flex-col gap-2 text-sm font-semibold text-brand-dark`}>
         {user.role === "DONOR" && <Link href="/hesabim/bagislar" className="hover:underline">Bağışlarım →</Link>}
         <Link href="/hesabim/bildirimler" className="hover:underline">Bildirimler →</Link>
       </div>
@@ -130,7 +130,7 @@ export default function HesabimPage() {
                   </span>
                   <span className="text-right">
                     {r.status === "PAID" ? (
-                      <span className="font-mono text-lg font-bold tracking-widest text-brand">{r.pickupCode}</span>
+                      <span className="font-mono text-lg font-bold tracking-widest text-brand-dark">{r.pickupCode}</span>
                     ) : null}
                     <span className="block text-xs text-ink/60">
                       {r.status === "PAID" ? "Teslim bekliyor" : r.status === "PICKED_UP" ? "Teslim edildi" : "İptal"}
@@ -150,7 +150,7 @@ export default function HesabimPage() {
             <ul className="mt-2 space-y-1 text-sm">
               {certs.map((c) => (
                 <li key={c.code}>
-                  <Link href={`/sertifika/${c.code}`} className="font-semibold text-brand hover:underline">
+                  <Link href={`/sertifika/${c.code}`} className="font-semibold text-brand-dark hover:underline">
                     {c.code}
                   </Link>{" "}
                   <span className="text-ink/60">· {c.totalUnits} askı · {new Date(c.issuedAt).toLocaleDateString("tr-TR")}</span>
@@ -183,7 +183,7 @@ export default function HesabimPage() {
               Bakiye: {info.business.balanceUnits} adet ({formatTRY(info.business.balanceUnits * info.business.unitPriceKurus)})
             </p>
           )}
-          <Link href="/panel" className="inline-block pt-1 text-sm font-semibold text-brand hover:underline">İşletme paneline git →</Link>
+          <Link href="/panel" className="inline-block pt-1 text-sm font-semibold text-brand-dark hover:underline">İşletme paneline git →</Link>
         </div>
       )}
 

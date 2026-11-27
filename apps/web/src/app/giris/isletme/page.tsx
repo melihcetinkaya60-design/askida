@@ -44,7 +44,7 @@ export default function IsletmeGirisPage() {
         <button disabled={busy} className={primaryBtn}>{busy ? "Giriş yapılıyor…" : "Giriş yap"}</button>
       </form>
       <p className="mt-4 text-center text-sm">
-        Henüz kayıtlı değil misiniz? <Link href="/giris/isletme-kayit" className="font-semibold text-brand hover:underline">İşletmemi kaydet</Link>
+        Henüz kayıtlı değil misiniz? <Link href="/giris/isletme-kayit" className="font-semibold text-brand-dark hover:underline">İşletmemi kaydet</Link>
       </p>
       <p className="mt-2 text-center text-xs text-ink/50">Demo: kasiyer1@askida.local / kasiyer123 (seed verisi)</p>
     </section>

@@ -21,7 +21,7 @@ export async function donationRoutes(app: FastifyInstance) {
   app.post("/donations", async (req, reply) => {
     const body = createDonationSchema.safeParse(req.body);
     if (!body.success) return reply.code(400).send({ error: "Geçersiz bağış", details: body.error.flatten() });
-    const { businessId, units, idempotencyKey, poolConsent } = body.data;
+    const { businessId, units, idempotencyKey, poolConsent, storyConsent } = body.data;
 
     // Token varsa bağışçıyı bağla; yoksa anonim bağış.
     let donorId: string | null = null;
@@ -56,6 +56,7 @@ export async function donationRoutes(app: FastifyInstance) {
         paymentProvider: payments.name,
         idempotencyKey,
         poolConsent,
+        storyConsent,
       },
     });
 
