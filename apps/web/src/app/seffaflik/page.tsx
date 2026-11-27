@@ -26,11 +26,12 @@ export default async function Seffaflik() {
         <p className="mt-8 rounded-2xl bg-white p-6 text-ink/60 ring-1 ring-ink/10">Henüz veri yok.</p>
       ) : (
         <>
-          <dl className="mt-8 grid gap-4 sm:grid-cols-4">
+          <dl className="mt-8 grid gap-4 sm:grid-cols-3 lg:grid-cols-5">
             {[
               ["Bırakılan askı", nf.format(stats.donatedUnits)],
               ["Ulaşan askı", nf.format(stats.usedUnits)],
-              ["Şu an askıda", nf.format(stats.nowUnits)],
+              ["Şu an askıda (bağıştan)", nf.format(stats.nowDonatedUnits)],
+              ...(stats.nowSurplusUnits > 0 ? [["Şu an askıda (esnafın eklediği)", nf.format(stats.nowSurplusUnits)]] : []),
               ["Bağışçı", nf.format(stats.donorCount)],
             ].map(([k, v]) => (
               <div key={k} className="rounded-2xl bg-white p-5 ring-1 ring-ink/10">

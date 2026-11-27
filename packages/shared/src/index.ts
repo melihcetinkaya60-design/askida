@@ -288,6 +288,10 @@ export type BusinessStats = {
   nowFood: number;
   /** Şu an askıdaki giyim adedi (bakiye + ilanlar). */
   nowClothing: number;
+  /** Şu an askıda: bağıştan gelen bakiye. */
+  nowDonated: number;
+  /** Şu an askıda: esnafın kendi eklediği (ilan) ürünler. */
+  nowSurplus: number;
 };
 
 export type BusinessSummary = {
@@ -309,13 +313,18 @@ export type BusinessSummary = {
   openNow: boolean | null;
 };
 
-/** "42 bırakıldı · 37 ulaştı · şu an 5 porsiyon, 1 giyim askıda" */
-export function statsLine(s: BusinessStats): string {
-  const now: string[] = [];
-  if (s.nowFood > 0) now.push(`${s.nowFood} porsiyon`);
-  if (s.nowClothing > 0) now.push(`${s.nowClothing} giyim`);
-  const tail = now.length ? `şu an ${now.join(", ")} askıda` : "şu an askıda ürün yok";
-  return `${s.donatedUnits} bırakıldı · ${s.usedUnits} ulaştı · ${tail}`;
+/** "42 askı bırakıldı · 37 ulaştı" */
+export function statsLine(s: Pick<BusinessStats, "donatedUnits" | "usedUnits">): string {
+  return `${s.donatedUnits} askı bırakıldı · ${s.usedUnits} ulaştı`;
+}
+
+/** "Şu an askıda: 5 bağıştan · 3 esnafın eklediği" (esnaf kısmı 0 ise gösterilmez). */
+export function nowLine(donated: number, surplus: number): string {
+  return `Şu an askıda: ${donated} bağıştan${surplus > 0 ? ` · ${surplus} esnafın eklediği` : ""}`;
+}
+
+export function businessNowLine(s: BusinessStats): string {
+  return nowLine(s.nowDonated, s.nowSurplus);
 }
 
 // ---- Şeffaflık ve takip sözleşmesi ----
@@ -461,6 +470,10 @@ export type PublicStats = {
   usedUnits: number;
   /** Şu an askıda bekleyen birim (bakiye + ilanlar). */
   nowUnits: number;
+  /** Şu an askıda: aktif işletmelerin bağış bakiyesi toplamı. */
+  nowDonatedUnits: number;
+  /** Şu an askıda: esnafın eklediği (aktif, süresi dolmamış) ilan stoku. */
+  nowSurplusUnits: number;
   totalAmountKurus: number;
   toBusinessKurus: number;
   commissionKurus: number;

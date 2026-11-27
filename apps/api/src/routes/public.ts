@@ -54,10 +54,12 @@ async function loadAggregates() {
     districts.get(byBiz.get(r.businessId)!.district)!.usedUnits += r._count._all;
     usedUnits += r._count._all;
   }
-  const nowUnits = businesses.reduce((s, b) => s + b.balanceUnits, 0) + (listingStock._sum.quantity ?? 0);
+  const nowDonatedUnits = businesses.reduce((s, b) => s + b.balanceUnits, 0);
+  const nowSurplusUnits = listingStock._sum.quantity ?? 0;
+  const nowUnits = nowDonatedUnits + nowSurplusUnits;
   return {
     businesses, districts: [...districts.values()].sort((a, b) => a.district.localeCompare(b.district, "tr")),
-    donatedUnits, usedUnits, nowUnits, totalAmount, totalCommission, donorCount: donors.length,
+    donatedUnits, usedUnits, nowUnits, nowDonatedUnits, nowSurplusUnits, totalAmount, totalCommission, donorCount: donors.length,
   };
 }
 
@@ -67,6 +69,8 @@ const loadStats = ttlCache<PublicStats>(CACHE_MS, async () => {
     donatedUnits: a.donatedUnits,
     usedUnits: a.usedUnits,
     nowUnits: a.nowUnits,
+    nowDonatedUnits: a.nowDonatedUnits,
+    nowSurplusUnits: a.nowSurplusUnits,
     totalAmountKurus: a.totalAmount,
     toBusinessKurus: a.totalAmount - a.totalCommission,
     commissionKurus: a.totalCommission,

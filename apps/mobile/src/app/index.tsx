@@ -5,7 +5,9 @@ import { Link, router, useFocusEffect } from 'expo-router';
 import * as Location from 'expo-location';
 import {
   CATEGORY_LABELS,
+  businessNowLine,
   formatTRY,
+  statsLine,
   totalAvailable,
   untilLabel,
   upperTr,
@@ -241,13 +243,8 @@ export default function Home() {
           <View style={{ alignItems: 'center' }}>
             <Text style={styles.balance}>{totalAvailable(b)}</Text>
             <Text style={styles.meta}>askıda</Text>
-            {(b.stats.nowFood > 0 || b.stats.nowClothing > 0) && (
-              <Text style={styles.statsMini}>
-                {[b.stats.nowFood > 0 && `${b.stats.nowFood} yemek`, b.stats.nowClothing > 0 && `${b.stats.nowClothing} giyim`]
-                  .filter(Boolean)
-                  .join(' · ')}
-              </Text>
-            )}
+            <Text style={styles.statsMini}>{statsLine(b.stats)}</Text>
+            <Text style={styles.statsMini}>{businessNowLine(b.stats)}</Text>
           </View>
         </Pressable>
       )}
@@ -262,7 +259,7 @@ const styles = StyleSheet.create({
   dotText: { color: '#fff', fontSize: 10, fontWeight: '800' },
   discountBadge: { alignSelf: 'flex-start', backgroundColor: '#ffedd5', borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2, marginTop: 4 },
   discountText: { color: '#c2410c', fontSize: 11, fontWeight: '700' },
-  statsMini: { fontSize: 11, color: Brand.muted, marginTop: 2 },
+  statsMini: { fontSize: 11, textAlign: 'center', color: Brand.muted, marginTop: 2 },
   scanText: { color: '#fff', fontWeight: '700', fontSize: 13 },
   seg: { flexDirection: 'row', alignSelf: 'flex-start', borderWidth: 1, borderColor: '#ddd', borderRadius: 999, overflow: 'hidden', marginTop: 8 },
   segItem: { paddingHorizontal: 18, paddingVertical: 7, backgroundColor: '#fff' },

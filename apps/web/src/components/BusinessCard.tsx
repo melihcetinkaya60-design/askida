@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { OpenChip } from "@/components/OpenChip";
 import { ListingBadge } from "@/components/ListingBadge";
-import { CATEGORY_LABELS, formatTRY, statsLine, totalAvailable, untilLabel, type BusinessSummary } from "@askida/shared";
+import { CATEGORY_LABELS, businessNowLine, formatTRY, statsLine, totalAvailable, untilLabel, type BusinessSummary } from "@askida/shared";
 
 export function BusinessCard({ b }: { b: BusinessSummary }) {
   return (
@@ -31,7 +31,8 @@ export function BusinessCard({ b }: { b: BusinessSummary }) {
           ))}
         </ul>
       )}
-      <p className="mt-3 text-xs font-medium text-leaf">{statsLine(b.stats)}</p>
+      <p className="mt-3 text-xs font-medium text-brand-dark">{statsLine(b.stats)}</p>
+      <p className="text-xs text-brand-dark">{businessNowLine(b.stats)}</p>
       <p className="mt-1 text-sm text-ink/70">
         Bağışla askıda: {b.balanceUnits} · Birim bedeli: {formatTRY(b.unitPriceKurus)}
       </p>

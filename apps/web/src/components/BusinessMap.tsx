@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { CircleMarker, MapContainer, Popup, TileLayer } from "react-leaflet";
-import { formatTRY, statsLine, totalAvailable, type BusinessSummary } from "@askida/shared";
+import { businessNowLine, formatTRY, statsLine, totalAvailable, type BusinessSummary } from "@askida/shared";
 import "leaflet/dist/leaflet.css";
 
 const BRAND = "#e8590c";
@@ -28,6 +28,7 @@ export default function BusinessMap({ points }: { points: BusinessSummary[] }) {
               <p className="font-semibold">{b.name}</p>
               <p>Askıda: {totalAvailable(b)}{b.openNow != null && ` · ${b.openNow ? "Şu an açık" : "Şu an kapalı"}`}</p>
               <p className="text-xs">{statsLine(b.stats)}</p>
+              <p className="text-xs">{businessNowLine(b.stats)}</p>
               {b.listings.slice(0, 2).map((l) => (
                 <p key={l.id}>
                   • {l.title}{" "}

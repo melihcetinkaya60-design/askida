@@ -91,7 +91,9 @@ async function toSummaries(rows: Row[]): Promise<BusinessSummary[]> {
     // Canlı stok: bağış bakiyesi işletmenin kategorisine, ilanlar kendi kategorisine sayılır.
     let nowFood = b.category === "FOOD" ? b.balanceUnits : 0;
     let nowClothing = b.category === "CLOTHING" ? b.balanceUnits : 0;
+    let nowSurplus = 0;
     for (const l of b.listings) {
+      nowSurplus += l.quantity;
       if (l.category === "FOOD") nowFood += l.quantity;
       else nowClothing += l.quantity;
     }
@@ -107,7 +109,7 @@ async function toSummaries(rows: Row[]): Promise<BusinessSummary[]> {
         availableUntil: l.availableUntil?.toISOString() ?? null,
         phase: listingPhase(l, now),
       })),
-      stats: { ...base, nowFood, nowClothing },
+      stats: { ...base, nowFood, nowClothing, nowDonated: b.balanceUnits, nowSurplus },
     };
   });
 }

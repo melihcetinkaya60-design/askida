@@ -3,6 +3,7 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Switch, Text, Vie
 import { router, useLocalSearchParams } from 'expo-router';
 import {
   CATEGORY_LABELS,
+  businessNowLine,
   commissionText,
   formatTRY,
   statsLine,
@@ -91,6 +92,7 @@ export default function Nokta() {
         <Text style={styles.balance}>{totalAvailable(b)}</Text>
         <Text style={styles.meta}>şu an askıda</Text>
         <Text style={[styles.meta, { marginTop: 8, textAlign: 'center' }]}>{statsLine(b.stats)}</Text>
+        <Text style={[styles.meta, { textAlign: 'center' }]}>{businessNowLine(b.stats)}</Text>
       </View>
 
       {pickup && (

@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { CATEGORY_LABELS, formatTRY, statsLine, totalAvailable, untilLabel, type BusinessSummary } from "@askida/shared";
+import { CATEGORY_LABELS, businessNowLine, formatTRY, statsLine, totalAvailable, untilLabel, type BusinessSummary } from "@askida/shared";
 import { api } from "@/lib/api";
 import { ListingBadge } from "@/components/ListingBadge";
 import { ReserveButton } from "@/components/ReserveButton";
@@ -20,7 +20,8 @@ export default async function QrPage({ params }: { params: Promise<{ slug: strin
       <div className="mt-6 rounded-2xl bg-white p-6 text-center ring-1 ring-ink/10">
         <p className="text-5xl font-bold text-leaf">{totalAvailable(b)}</p>
         <p className="mt-1 text-sm text-ink/60">şu an askıda</p>
-        <p className="mt-2 text-sm font-medium text-leaf">{statsLine(b.stats)}</p>
+        <p className="mt-2 text-sm font-medium text-brand-dark">{statsLine(b.stats)}</p>
+        <p className="text-sm text-brand-dark">{businessNowLine(b.stats)}</p>
         {b.listings.length > 0 && (
           <ul className="mt-4 space-y-3 text-left text-sm">
             {b.listings.map((l) => (

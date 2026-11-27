@@ -4,6 +4,11 @@ Projede yapılan her değişiklik en yeni üstte olacak şekilde buraya yazılı
 
 ## 27 Kasım 2026
 
+### 18:10 · "Şu an askıda" sayısı ikiye ayrıldı
+- Anasayfa sayacı, Şeffaflık sayfası, işletme kartları, QR sayfası, harita ve mobil ekranlar: "X askı bırakıldı · Y ulaştı" ve altında "Şu an askıda: N bağıştan · M esnafın eklediği" (esnaf ürünü yoksa ikinci kısım gösterilmez).
+- API: `/public/stats` ve işletme istatistiklerine `nowDonatedUnits` / `nowSurplusUnits`.
+- Expo sunucusu yeniden başlatıldı (emülatörü kullanıcı açacak).
+
 ### 15:40 · Web iyileştirmeleri (15 madde)
 Tasarım: [docs/ozellikler/web-iyilestirmeleri-spec.md](ozellikler/web-iyilestirmeleri-spec.md).
 - **Yasal ve temel:** KVKK aydınlatma metni, gizlilik politikası, kullanım şartları, çerez politikası (taslak, hukukçu onayı gerekli; şirket bilgileri yer tutucu), çerez bildirimi bandı, özel 404 ve hata sayfaları, şablon görselleri temizlendi, Askıda ikonu (favicon, apple-icon).
