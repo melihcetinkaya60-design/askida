@@ -4,6 +4,10 @@ Projede yapılan her değişiklik en yeni üstte olacak şekilde buraya yazılı
 
 ## 30 Kasım 2026
 
+### 11:48 · Uygulama iPhone'da (Expo Go) açıldı
+- iOS Expo Go artık Expo hesabıyla giriş istiyor: bilgisayarda `npx expo login` (hesap: melihcetinkaya) ve telefonda Expo Go'da aynı hesapla giriş yapıldı; uygulama telefonda açıldı.
+- Türkçe karakterli klasör yolu için kısayol: `~/askida` → `~/Masaüstü/askıda`.
+
 ### 11:32 · GitHub deposu herkese açık
 - Depo kullanıcının isteğiyle herkese açık yapıldı: https://github.com/melihcetinkaya60-design/askida
 - Açmadan önce tüm geçmiş tarandı (şifre/anahtar/.env yok); commit'lerdeki kişisel e-posta GitHub'ın gizli adresiyle (`…@users.noreply.github.com`) değiştirildi, bu depoda yeni commit'ler de bu adresle yazılıyor. Eski hâlin yerel yedeği: `yedek-eski-eposta` dalı (yalnızca bilgisayarda, GitHub'a gönderilmedi).
