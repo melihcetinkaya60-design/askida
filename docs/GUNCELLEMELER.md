@@ -4,8 +4,12 @@ Projede yapılan her değişiklik en yeni üstte olacak şekilde buraya yazılı
 
 ## 30 Kasım 2026
 
-### 11:27 · Proje GitHub'da (özel depo)
-- Depo: https://github.com/melihcetinkaya60-design/askida (Private). Yalnızca davet edilen kişiler görebilir: Settings → Collaborators.
+### 11:32 · GitHub deposu herkese açık
+- Depo kullanıcının isteğiyle herkese açık yapıldı: https://github.com/melihcetinkaya60-design/askida
+- Açmadan önce tüm geçmiş tarandı (şifre/anahtar/.env yok); commit'lerdeki kişisel e-posta GitHub'ın gizli adresiyle (`…@users.noreply.github.com`) değiştirildi, bu depoda yeni commit'ler de bu adresle yazılıyor. Eski hâlin yerel yedeği: `yedek-eski-eposta` dalı (yalnızca bilgisayarda, GitHub'a gönderilmedi).
+
+### 11:27 · Proje GitHub'da
+- Depo: https://github.com/melihcetinkaya60-design/askida
 - Gizli anahtarlar (`.env`), `node_modules`, derleme çıktıları `.gitignore` ile dışarıda; izlenen dosyalarda gizli anahtar yok (kontrol edildi).
 - GitHub CLI (`gh`) resmi sürümden kuruldu (`~/.local/bin/gh`), kullanıcı onayıyla giriş yapıldı. Bundan sonraki commit'ler `git push` ile depoya gönderilir.
 
