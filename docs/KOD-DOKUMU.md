@@ -3,7 +3,23 @@
 Her commit'te hangi dosyaların değiştiği. En yeni üstte. Bu dosya `scripts/kod-dokumu.sh` ile otomatik üretilir; elle düzenlemeyin.
 Özet açıklamalar için [GUNCELLEMELER.md](GUNCELLEMELER.md).
 
-Toplam commit: 34 · Son güncelleme: 30.11.2026 12:27
+Toplam commit: 36 · Son güncelleme: 30.11.2026 12:29
+
+## 30.11.2026 12:29 · `67b04fa` · Karşılama: yeni sürümü herkese göster, tekrar göster düğmesi, hareketi azalt notu
+
+| Dosya | + | − |
+|---|---:|---:|
+| `apps/mobile/src/app/hesabim.tsx` | 20 | 0 |
+| `apps/mobile/src/app/karsilama.tsx` | 4 | 0 |
+| `apps/mobile/src/components/demo-panel.tsx` | 12 | 0 |
+| `apps/mobile/src/lib/onboarding.ts` | 10 | 1 |
+| `docs/GUNCELLEMELER.md` | 5 | 0 |
+
+## 30.11.2026 12:27 · `ae24b67` · Kod dökümü güncellendi
+
+| Dosya | + | − |
+|---|---:|---:|
+| `docs/KOD-DOKUMU.md` | 64 | 1 |
 
 ## 30.11.2026 12:27 · `69d24ce` · Mobil P2/P3: animasyonlu giriş, erişilebilirlik, bildirim ayarları, rozetler ve hedefler, aylık özet, işletme modu ve fotoğraflı ürün sihirbazı
 
