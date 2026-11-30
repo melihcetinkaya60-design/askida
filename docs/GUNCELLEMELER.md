@@ -2,6 +2,12 @@
 
 Projede yapılan her değişiklik en yeni üstte olacak şekilde buraya yazılır. Saatler İstanbul saatidir.
 
+## 30 Kasım 2026
+
+### 11:15 · GitHub'a yükleme hazırlığı
+- Depo GitHub'a gönderilmeye hazır: gizli anahtarlar (`.env`), `node_modules`, derleme çıktıları `.gitignore` ile dışarıda; izlenen dosyalarda gizli anahtar yok (kontrol edildi), depo boyutu ~6 MB.
+- Özel (private) GitHub deposu kullanıcı tarafından açılıp gönderilecek (adımlar thread'de).
+
 ## 27 Kasım 2026
 
 ### 18:10 · "Şu an askıda" sayısı ikiye ayrıldı
