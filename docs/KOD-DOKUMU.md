@@ -3,7 +3,21 @@
 Her commit'te hangi dosyaların değiştiği. En yeni üstte. Bu dosya `scripts/kod-dokumu.sh` ile otomatik üretilir; elle düzenlemeyin.
 Özet açıklamalar için [GUNCELLEMELER.md](GUNCELLEMELER.md).
 
-Toplam commit: 28 · Son güncelleme: 30.11.2026 11:47
+Toplam commit: 30 · Son güncelleme: 30.11.2026 11:57
+
+## 30.11.2026 11:57 · `0997cf4` · Node 24'e geçiş, güncelleme günlüğü
+
+| Dosya | + | − |
+|---|---:|---:|
+| `.nvmrc` | 1 | 1 |
+| `README.md` | 1 | 1 |
+| `docs/GUNCELLEMELER.md` | 4 | 0 |
+
+## 30.11.2026 11:47 · `eb6179d` · Kod dökümü güncellendi
+
+| Dosya | + | − |
+|---|---:|---:|
+| `docs/KOD-DOKUMU.md` | 13 | 1 |
 
 ## 30.11.2026 11:47 · `6096ef1` · Güncelleme günlüğü: Expo Go iPhone pilotu
 
