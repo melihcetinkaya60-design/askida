@@ -19,6 +19,8 @@ import { startOfMonthIstanbul, startOfTodayIstanbul } from "../lib/geo.js";
 import { dayPartLabel } from "../lib/story.js";
 import { convertToUnits, remainingValueKurus } from "./pool.js";
 import { AYSE_CODE, demoEmail } from "../lib/demo-accounts.js";
+import { syncBadges } from "../lib/badges.js";
+import { istanbulDay } from "../lib/story.js";
 
 if (env.NODE_ENV === "production") {
   console.error("seed:demo production ortamında çalışmaz (tüm veriyi siler).");
@@ -177,7 +179,7 @@ const FILLER_NAMES = ["Ahmet Yılmaz", "Zeynep Arslan", "Burak Şahin", "Selin A
 async function main() {
   console.log("Demo verisi kuruluyor (mevcut tüm veriler silinecek)...");
   await prisma.$executeRawUnsafe(
-    `TRUNCATE TABLE "Hold","Redemption","Reservation","Notification","Certificate","Donation","Listing","OtpCode","CorporateInquiry","User","Beneficiary","Business" RESTART IDENTITY CASCADE`,
+    `TRUNCATE TABLE "Hold","Redemption","Reservation","Notification","Certificate","UserBadge","Goal","Donation","Listing","OtpCode","CorporateInquiry","User","Beneficiary","Business" RESTART IDENTITY CASCADE`,
   );
 
   // Hesaplar
@@ -475,6 +477,51 @@ async function main() {
     data: { code: "ELF7K2M9QA", userId: U.elif, displayName: "Elif K.", totalUnits: elifTotal, usedUnits: elifUsed, districts: elifDistricts, issuedAt: new Date(NOW - 3 * DAY) },
   });
 
+  // ---- Ayırmalar: yanıt puanı ve gün sonu özeti için (son 25 gün + bugün) ----
+  // Deterministik: işletme sırasına göre; teslim oranı ≈ %85-92. Kodlar yalnızca bilgi amaçlıdır (hepsi sona ermiş).
+  const holdRows: Prisma.HoldCreateManyInput[] = [];
+  const holdBen = (i: number) => anonBenIds[i % anonBenIds.length]!;
+  let holdSeq = 0;
+  for (const [bi, b] of BIZ.entries()) {
+    const used = bi === 0 ? 12 : 4 + (bi % 3);
+    const expired = bi === 0 ? 1 : bi % 2;
+    const mk = (status: "USED" | "EXPIRED", createdAt: number) => {
+      holdSeq++;
+      holdRows.push({
+        id: `demo_h_${String(holdSeq).padStart(3, "0")}`,
+        code: String(100000 + ((holdSeq * 7919) % 900000)),
+        beneficiaryId: holdBen(holdSeq),
+        businessId: bizId(b.slug),
+        listingId: null,
+        status,
+        createdAt: new Date(createdAt),
+        expiresAt: new Date(createdAt + 30 * MIN),
+      });
+    };
+    for (let k = 0; k < used; k++) mk("USED", NOW - (2 + ((k * 5 + bi) % 24)) * DAY - (k % 3) * HOUR);
+    for (let k = 0; k < expired; k++) mk("EXPIRED", NOW - (3 + ((k * 7 + bi) % 20)) * DAY - 5 * HOUR);
+    // Bugün (yalnızca bugüne sığıyorsa): Hacı Lokantası için 2 teslim + 1 kaçırılan.
+    if (bi === 0) {
+      for (const [status, minAgo] of [["USED", 150], ["USED", 95], ["EXPIRED", 70]] as const) {
+        const at = NOW - minAgo * MIN;
+        if (at >= todayStart) mk(status, at);
+      }
+    }
+  }
+  await prisma.hold.createMany({ data: holdRows });
+
+  // ---- Mahalle hedefleri (bu ay, İstanbul) ----
+  const month = istanbulDay(nowDate).slice(0, 7);
+  await prisma.goal.createMany({
+    data: [
+      { id: "demo_goal_fatih", district: "Fatih", title: "Fatih'te bu ay 150 porsiyon", target: 150, month },
+      { id: "demo_goal_beyoglu", district: "Beyoğlu", title: "Beyoğlu'nda bu ay 200 porsiyon", target: 200, month },
+    ],
+  });
+
+  // Elif'in kazandığı rozetler (sessiz: geçmişten gelen kazanım için bildirim üretilmez).
+  const elifBadges = await syncBadges(U.elif, { notify: false });
+
   // ---- Özet ----
   const [nDon, nRed, nBiz, mertToday, corpMonth] = await Promise.all([
     prisma.donation.count(),
@@ -487,6 +534,7 @@ async function main() {
   console.log(`İşletme: ${nBiz} · bağış: ${nDon} (Elif ${dons.filter((d) => d.donorId === U.elif).length}, havuz aktarımı ${pooledMeta.length}) · kullanım: ${nRed}`);
   console.log(`Elif: ${elifTotal} birim bağış, ${elifUsed} ulaştı, ${notes.length} bildirim, sertifika ELF7K2M9QA`);
   console.log(`Kurumsal bu ay bağış: ${corpMonth} · Mert bugünkü kullanım: ${mertToday} (hak dolu)`);
+  console.log(`Ayırma: ${holdRows.length} · hedef: 2 · Elif rozeti: ${elifBadges.length}`);
   console.log(`Ayşe teyze (kayıtsız, QR kart): kod ${AYSE_CODE}`);
   console.log("Demo girişi: POST /demo/login {role: elif|can|ayse|mert|haci|kurumsal}; kasiyer: kasiyer1@askida.local / kasiyer123 (Hacı Lokantası)");
   console.log("Not: açık/kapalı saatleri şu ana göre kuruldu; durumları tazelemek için seed:demo'yu yeniden çalıştırın.");

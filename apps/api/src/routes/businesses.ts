@@ -19,6 +19,7 @@ import { haversineKm } from "../lib/geo.js";
 import { now } from "../lib/clock.js";
 import { computeBusinessStatus } from "../lib/business-status.js";
 import { closesAtOf } from "../lib/opening.js";
+import { loadResponseScores } from "../lib/response-score.js";
 
 const NEW_BUSINESS_DAYS = 14;
 const CANCELLED_VISIBLE_MS = 24 * 60 * 60 * 1000;
@@ -62,6 +63,7 @@ function rowSelect(at: Date) {
         sizeInfo: true,
         cancelledAt: true,
         cancelReason: true,
+        photoUrl: true,
       },
       orderBy: { createdAt: "desc" as const },
     },
@@ -115,7 +117,8 @@ async function loadStats(ids: string[], at: Date) {
 }
 
 export async function toSummaries(rows: Row[], at: Date = now()): Promise<BusinessSummary[]> {
-  const stats = await loadStats(rows.map((r) => r.id), at);
+  const ids = rows.map((r) => r.id);
+  const [stats, scores] = await Promise.all([loadStats(ids, at), loadResponseScores(ids, at)]);
   return rows.map((b) => {
     const s = stats.get(b.id)!;
     const listings = b.listings.map((l) => {
@@ -134,6 +137,7 @@ export async function toSummaries(rows: Row[], at: Date = now()): Promise<Busine
         sizeInfo: l.sizeInfo,
         cancelled,
         cancelReason: cancelled ? l.cancelReason : null,
+        photoUrl: l.photoUrl,
       };
     });
     // Canlı stok: bağış bakiyesi işletmenin kategorisine, ilanlar kendi kategorisine sayılır.
@@ -177,6 +181,7 @@ export async function toSummaries(rows: Row[], at: Date = now()): Promise<Busine
       closesAt,
       availableNow,
       everUsedUnits: s.everUsedUnits,
+      responseScore: scores.get(b.id) ?? null,
       listings,
       stats: stats2,
     };

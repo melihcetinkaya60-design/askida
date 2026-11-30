@@ -7,6 +7,12 @@ import { startOfTodayIstanbul } from "../lib/geo.js";
 import { now } from "../lib/clock.js";
 import { beneficiaryCode, hashTc } from "../lib/tc.js";
 import { HttpError, SERIALIZABLE, hhmmIstanbul, withSerializableRetry } from "../lib/tx.js";
+import { notifyUser } from "../lib/notify.js";
+import { syncBadgesSafe } from "../lib/badges.js";
+import { loadResponseScores } from "../lib/response-score.js";
+import { istanbulDay } from "../lib/story.js";
+import { photoExists } from "../lib/upload-store.js";
+import type { DaySummary } from "@askida/shared";
 
 export async function businessPanelRoutes(app: FastifyInstance) {
   // Kasiyer ekranı özeti: bakiye, bugünkü kullanım, son işlemler.
@@ -47,7 +53,7 @@ export async function businessPanelRoutes(app: FastifyInstance) {
     const cashierId = req.user.sub;
 
     try {
-      const redemption = await withSerializableRetry(() => prisma.$transaction(
+      const { created: redemption, donorId } = await withSerializableRetry(() => prisma.$transaction(
         async (tx) => {
           const at = now();
           let donation: { id: string; donorId: string | null } | null = null;
@@ -129,17 +135,15 @@ export async function businessPanelRoutes(app: FastifyInstance) {
               select: { district: true, category: true },
             });
             const unit = biz.category === "FOOD" ? "1 porsiyon" : "1 giyim ürünü";
-            await tx.notification.create({
-              data: {
-                userId: donation.donorId,
-                type: "DONATION_USED",
-                title: "Bağışın ulaştı",
-                body: `Bıraktığın ${unit} bugün ${hhmmIstanbul(created.createdAt)}'de ${locativeTr(biz.district)} bir kişiye ulaştı.`,
-                data: { donationId: donation.id, businessId, redemptionId: created.id },
-              },
-            });
+            await notifyUser(tx, {
+              userId: donation.donorId,
+              type: "DONATION_USED",
+              title: "Bağışın ulaştı",
+              body: `Bıraktığın ${unit} bugün ${hhmmIstanbul(created.createdAt)}'de ${locativeTr(biz.district)} bir kişiye ulaştı.`,
+              data: { donationId: donation.id, businessId, redemptionId: created.id },
+            }, at);
           }
-          return created;
+          return { created, donorId: donation?.donorId ?? null };
         },
         SERIALIZABLE,
       ));
@@ -148,11 +152,48 @@ export async function businessPanelRoutes(app: FastifyInstance) {
         select: { balanceUnits: true },
       });
       req.log.info({ redemptionId: redemption.id, businessId }, "askıda kullanıldı");
+      // Rozet kontrolü işlem dışında: hata ana akışı bozmaz.
+      await syncBadgesSafe(donorId, req.log);
       return reply.code(201).send({ redemption, balanceUnits });
     } catch (err) {
       if (err instanceof HttpError) return reply.code(err.status).send({ error: err.message });
       throw err;
     }
+  });
+
+  // Gün sonu özeti (İstanbul günü): kasiyer ana ekranı ve paylaşılabilir özet için.
+  app.get("/panel/day-summary", { preHandler: app.requireStaff }, async (req) => {
+    const businessId = req.user.businessId!;
+    const at = now();
+    const today = startOfTodayIstanbul(at);
+    const [business, redeemedCount, holdsUsed, holdsExpired, donations, discountSales, listingsActive, scores] = await Promise.all([
+      prisma.business.findUniqueOrThrow({ where: { id: businessId }, select: { balanceUnits: true } }),
+      prisma.redemption.count({ where: { businessId, createdAt: { gte: today } } }),
+      prisma.hold.count({ where: { businessId, status: "USED", createdAt: { gte: today } } }),
+      // Süresi geçmiş ama henüz EXPIRED'a çevrilmemiş ACTIVE kayıtlar da kaçırılmış sayılır.
+      prisma.hold.count({
+        where: { businessId, createdAt: { gte: today }, OR: [{ status: "EXPIRED" }, { status: "ACTIVE", expiresAt: { lte: at } }] },
+      }),
+      prisma.donation.aggregate({ where: { businessId, status: "PAID", createdAt: { gte: today } }, _sum: { units: true } }),
+      prisma.reservation.aggregate({
+        where: { businessId, status: { in: ["PAID", "PICKED_UP"] }, createdAt: { gte: today } },
+        _sum: { amountKurus: true, commissionKurus: true },
+      }),
+      prisma.listing.count({ where: { businessId, ...activeListingsWhere(at) } }),
+      loadResponseScores([businessId], at),
+    ]);
+    const res: DaySummary = {
+      date: istanbulDay(at),
+      redeemedCount,
+      holdsUsed,
+      holdsExpired,
+      donationsIn: donations._sum.units ?? 0,
+      discountRevenueKurus: (discountSales._sum.amountKurus ?? 0) - (discountSales._sum.commissionKurus ?? 0),
+      balanceNow: business.balanceUnits,
+      listingsActive,
+      responseScore: scores.get(businessId) ?? null,
+    };
+    return res;
   });
 
   // Çalışma saatleri (İstanbul saati): yalnızca işletme sahibi. Kasiyer 403.
@@ -185,6 +226,9 @@ export async function businessPanelRoutes(app: FastifyInstance) {
     if (!body.success) return reply.code(400).send({ error: "Geçersiz ürün bilgisi", details: body.error.flatten() });
     const until = body.data.availableUntil ? new Date(body.data.availableUntil) : null;
     if (until && until <= now()) return reply.code(400).send({ error: "Son saat ileri bir zaman olmalı" });
+    if (body.data.photoUrl && !(await photoExists(body.data.photoUrl))) {
+      return reply.code(400).send({ error: "Fotoğraf bulunamadı, tekrar yükleyin" });
+    }
     const listing = await prisma.listing.create({
       data: { ...body.data, availableUntil: until, businessId: req.user.businessId!, source: "SURPLUS" },
     });

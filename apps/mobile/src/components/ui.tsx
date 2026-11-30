@@ -1,7 +1,10 @@
 import type { ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
+import { PressableScale } from '@/components/motion';
+import { Text } from '@/components/themed-text';
 import { Brand } from '@/constants/theme';
+import { useA11y } from '@/lib/a11y';
 import { kindMeta, type Tag } from '@/lib/business-ui';
 import type { BusinessX } from '@/lib/types-demo';
 
@@ -53,17 +56,24 @@ export function PrimaryButton({
   disabled?: boolean;
   accessibilityLabel?: string;
 }) {
+  const { simpleMode } = useA11y();
   return (
-    <Pressable
+    <PressableScale
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? title}
       accessibilityState={{ disabled: !!disabled }}
       disabled={disabled}
       onPress={onPress}
-      style={[styles.btn, variant === 'outline' && styles.btnOutline, variant === 'danger' && styles.btnDanger, disabled && { opacity: 0.55 }]}
+      style={[
+        styles.btn,
+        simpleMode && { minHeight: 64 },
+        variant === 'outline' && styles.btnOutline,
+        variant === 'danger' && styles.btnDanger,
+        disabled && { opacity: 0.55 },
+      ]}
     >
       <Text style={[styles.btnText, variant !== 'primary' && { color: variant === 'danger' ? '#c92a2a' : Brand.ink }]}>{title}</Text>
-    </Pressable>
+    </PressableScale>
   );
 }
 

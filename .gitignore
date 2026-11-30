@@ -8,3 +8,6 @@ dist/
 .expo/
 web-build/
 coverage/
+
+# Yüklenen ilan fotoğrafları (yerel disk)
+apps/api/uploads/

@@ -244,6 +244,11 @@ export const createListingSchema = z
     dietTags: z.array(z.enum(DIET_TAGS)).max(4).default([]),
     /** Giyimde beden/yaş, ör. "5-8 yaş". */
     sizeInfo: z.string().trim().min(1).max(40).optional(),
+    /** POST /panel/uploads yanıtındaki yol ("/uploads/<uuid>.jpg|png"). */
+    photoUrl: z
+      .string()
+      .regex(/^\/uploads\/[0-9a-f-]{36}\.(jpg|png)$/, "Geçersiz fotoğraf adresi")
+      .optional(),
   })
   .refine((v) => v.discountPriceKurus === undefined || v.availableUntil !== undefined, {
     message: "İndirimli fiyat için son saat belirtilmeli",
@@ -270,6 +275,8 @@ export type ListingSummary = {
   /** İşletme ilanı iptal etti: kartta "İptal edildi" + alternatifler gösterilir. quantity sayılmaz. */
   cancelled: boolean;
   cancelReason: string | null;
+  /** Fotoğraf yolu ("/uploads/<dosya>"); yoksa null. Mutlak adres için API tabanına eklenir. */
+  photoUrl: string | null;
 };
 
 /** İlanın o anki aşaması: indirim penceresi = availableUntil - discountMinutes → availableUntil. */
@@ -342,6 +349,8 @@ export type BusinessSummary = {
   availableNow: number;
   /** Bu işletmede bugüne kadar ihtiyaç sahibine ulaşan toplam birim (şeffaflık satırı). */
   everUsedUnits: number;
+  /** Son 30 günde ayırmaların teslim oranı (0-100): "Ayırmaların %92'sini teslim etti". Ayırma yoksa null. */
+  responseScore: number | null;
 };
 
 /** "42 askı bırakıldı · 37 ulaştı" */
@@ -385,7 +394,7 @@ export function donationState(d: {
 export type ImpactItem = { at: string; district: string; businessName: string; category: Category };
 export type ImpactResponse = { items: ImpactItem[]; usedUnits: number; totalUnits: number };
 
-export const NOTIFICATION_TYPES = ["DONATION_USED", "POOL_TRANSFER", "POOL_IN", "POOL_OUT"] as const;
+export const NOTIFICATION_TYPES = ["DONATION_USED", "POOL_TRANSFER", "POOL_IN", "POOL_OUT", "BADGE", "GOAL", "DISCOUNT_NEARBY"] as const;
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
 export type NotificationItem = {
   id: string;
@@ -555,6 +564,80 @@ export type MonthlyReport = {
   districts: string[];
   businesses: { name: string; district: string; units: number }[];
 };
+
+// ---- Mobil P2/P3 (docs/ozellikler/mobil-p2-p3-spec.md) ----
+
+/** GET /me/monthly-summary?month=YYYY-MM: MonthlyReport + mahalle haritası. */
+export type MonthlySummary = MonthlyReport & {
+  districtsMap: { district: string; lat: number; lng: number; units: number }[];
+};
+
+export const NOTIFICATION_PREF_KEYS = ["DONATION_USED", "POOL", "DISCOUNT_NEARBY", "BADGE", "GOAL"] as const;
+export type NotificationPrefKey = (typeof NOTIFICATION_PREF_KEYS)[number];
+/** GET/PUT /me/notification-prefs. Sessiz saat yalnızca push için; şimdilik kaydedilir. */
+export type NotificationPrefs = {
+  types: Record<NotificationPrefKey, boolean>;
+  quietHours: { enabled: boolean; start: string; end: string };
+  /** Açıksa DONATION_USED tek tek değil günde bir "Bugün N askın ulaştı" olarak birleşir. */
+  dailyDigest: boolean;
+};
+const prefHhmm = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Saat SS:DD biçiminde olmalı");
+export const notificationPrefsSchema = z.object({
+  types: z.object({
+    DONATION_USED: z.boolean(),
+    POOL: z.boolean(),
+    DISCOUNT_NEARBY: z.boolean(),
+    BADGE: z.boolean(),
+    GOAL: z.boolean(),
+  }),
+  quietHours: z.object({ enabled: z.boolean(), start: prefHhmm, end: prefHhmm }),
+  dailyDigest: z.boolean(),
+});
+export const DEFAULT_NOTIFICATION_PREFS: NotificationPrefs = {
+  types: { DONATION_USED: true, POOL: true, DISCOUNT_NEARBY: true, BADGE: true, GOAL: true },
+  quietHours: { enabled: false, start: "22:00", end: "08:00" },
+  dailyDigest: false,
+};
+
+export const BADGE_KEYS = ["FIRST", "REACHED_10", "REACHED_50", "WINTER_COAT", "NEIGHBOR_FRIEND", "LOYAL_DONOR", "POOL_HERO"] as const;
+export type BadgeKey = (typeof BADGE_KEYS)[number];
+/** GET /me/badges */
+export type Badge = {
+  key: BadgeKey;
+  title: string;
+  description: string;
+  earned: boolean;
+  earnedAt?: string;
+  progress: { current: number; target: number };
+};
+
+/** GET /public/goals: ilçe/ay hedefleri. current = o ilçede bu ay ulaşan birim. Sıralama tablosu yok. */
+export type NeighborhoodGoal = {
+  id: string;
+  district: string;
+  title: string;
+  target: number;
+  current: number;
+  unit: string;
+  endsAt: string;
+};
+
+/** GET /panel/day-summary (staff); tarih/sayımlar İstanbul gününe göre. */
+export type DaySummary = {
+  /** YYYY-MM-DD */
+  date: string;
+  redeemedCount: number;
+  holdsUsed: number;
+  holdsExpired: number;
+  donationsIn: number;
+  discountRevenueKurus: number;
+  balanceNow: number;
+  listingsActive: number;
+  responseScore: number | null;
+};
+
+/** POST /panel/uploads (multipart "file") -> 201. */
+export type UploadResponse = { url: string };
 
 export const DAY_KEYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"] as const;
 export type DayKey = (typeof DAY_KEYS)[number];

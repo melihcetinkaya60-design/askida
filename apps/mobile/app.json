@@ -66,7 +66,14 @@
           "imageWidth": 76
         }
       ],
-      "expo-secure-store"
+      "expo-secure-store",
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "Askıya eklediğin ürünün fotoğrafı için kameranı kullanıyoruz.",
+          "photosPermission": "Askıya eklediğin ürünün fotoğrafı için fotoğraf galerine erişiyoruz."
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

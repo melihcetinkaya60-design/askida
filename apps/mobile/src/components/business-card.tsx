@@ -1,6 +1,7 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 
+import { Text } from '@/components/themed-text';
 import { Brand } from '@/constants/theme';
 import { dietLabel, businessDietTags, isDimmed, metaLine, nextOpenLine, tagOf } from '@/lib/business-ui';
 import type { BusinessX } from '@/lib/types-demo';

@@ -4,6 +4,17 @@ Projede yapılan her değişiklik en yeni üstte olacak şekilde buraya yazılı
 
 ## 30 Kasım 2026
 
+### 13:30 · Mobil P2/P3 + animasyonlu giriş
+Tasarım: [docs/ozellikler/mobil-p2-p3-spec.md](ozellikler/mobil-p2-p3-spec.md).
+- **Animasyonlu karşılama ve giriş:** kaydırmalı sayfalar, animasyonlu sayfa noktaları, sırayla beliren başlıklar, arka planda yavaş hareket eden şekiller, basma efekti ve hafif titreşim; "Hareketi azalt" açıksa animasyon yok; büyük yazıda metin kaydırılabilir.
+- **Erişilebilirlik (Hesabım → Görünüm):** büyük yazı (×1.25), yüksek kontrast, sade mod (büyük butonlu basit liste).
+- **Bildirim ayarları:** türlere göre aç/kapat, sessiz saatler (kaydediliyor), günlük özet ("Bugün N askın ulaştı").
+- **Oyunlaştırma:** 7 rozet (Rozetlerim), ilçe aylık hedefleri ilerleme çubuğu; sıralama tablosu yok.
+- **Bağışlarım:** paylaşılabilir aylık özet kartı ve mahalle haritası.
+- **İşletme modu:** QR ya da 6 haneli kodla düşme, kodsuz düşme, günün özeti, yanıt puanı (ayırmaların teslim oranı), fotoğraflı 4 adımlı fazla ürün sihirbazı, ilan iptali, gün sonu özeti.
+- **Güvenlik:** fotoğraf yükleme yalnızca işletme hesaplarına, en fazla 2 MB, yalnızca gerçek JPEG/PNG (dosya imzası kontrolü), rastgele dosya adı, dizin listeleme ve yol atlama engelli.
+- **API:** 45 otomatik test; demo verisine hedefler, ayırmalar ve rozetler eklendi (`seed:demo`).
+
 ### 12:45 · Mobil demo: çeşitlilik ve P1 iyileştirmeleri
 Tasarım: [docs/ozellikler/mobil-demo-spec.md](ozellikler/mobil-demo-spec.md) (kaynak: "Askıda mobil demo planı" araştırması).
 - **Demo verisi** (`pnpm --filter @askida/api seed:demo`, yalnızca geliştirme): Beyoğlu ve Fatih'te 12 işletme (lokanta, çorbacı, fırın, kafe, pideci, büfe, giyim, çocuk giyim, ayakkabıcı); dolu, az kaldı, tükendi, kapalı, son saat indirimli, iptal edilmiş ve yeni durumları; diyet etiketleri ve beden bilgisi; 6 rol (Elif, Can, Ayşe teyze, Mert, Hacı Lokantası, kurumsal); 60 günlük ~300 bağış ve ~390 kullanım; tutarlılık kontrolü 0 hata.

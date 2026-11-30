@@ -14,6 +14,8 @@ import { trackingRoutes } from "./routes/tracking.js";
 import { publicRoutes } from "./routes/public.js";
 import { corporateRoutes } from "./routes/corporate.js";
 import { reservationRoutes } from "./routes/reservations.js";
+import { engagementRoutes } from "./routes/engagement.js";
+import { uploadRoutes } from "./routes/uploads.js";
 
 enableDemoClock(demoEnabled);
 
@@ -55,6 +57,8 @@ await app.register(reservationRoutes);
 await app.register(publicRoutes);
 await app.register(corporateRoutes);
 await app.register(holdRoutes);
+await app.register(engagementRoutes);
+await app.register(uploadRoutes);
 await app.register(demoRoutes);
 
 // Beklenmeyen hatalarda iç detay istemciye sızmaz; log'a tam yığın yazılır.

@@ -8,6 +8,7 @@ import {
   type Receipt,
 } from "@askida/shared";
 import { prisma } from "../db.js";
+import { syncBadgesSafe } from "../lib/badges.js";
 import { mockProvider, type PaymentProvider } from "../payments/provider.js";
 
 // TODO: İyzico/PayTR hesabı açılınca gerçek sağlayıcı burada seçilecek.
@@ -81,6 +82,7 @@ export async function donationRoutes(app: FastifyInstance) {
       prisma.business.update({ where: { id: businessId }, data: { balanceUnits: { increment: units } } }),
     ]);
     req.log.info({ donationId: paid.id, businessId, units }, "bağış alındı");
+    await syncBadgesSafe(donorId, req.log);
     return reply.code(201).send(paid);
   });
 

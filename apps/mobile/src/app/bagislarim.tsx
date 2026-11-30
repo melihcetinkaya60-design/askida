@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import {
   CATEGORY_LABELS,
@@ -12,6 +12,9 @@ import {
 } from '@askida/shared';
 
 import { Button, ErrorText, FormScreen, SectionTitle, formStyles } from '@/components/form';
+import { GoalBars } from '@/components/goal-progress';
+import { MonthlySummaryCard } from '@/components/monthly-summary';
+import { Text } from '@/components/themed-text';
 import { Brand } from '@/constants/theme';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
@@ -75,6 +78,9 @@ export default function Bagislarim() {
           Toplam {impact.totalUnits} askı bıraktın, {possessiveTr(impact.usedUnits)} ulaştı
         </Text>
       </View>
+
+      {token && <MonthlySummaryCard token={token} />}
+      <GoalBars />
 
       <SectionTitle>{copy.whereIsIt}</SectionTitle>
       {impact.items.length === 0 ? (

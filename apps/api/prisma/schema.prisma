@@ -77,6 +77,9 @@ model User {
   notifications Notification[]
   certificates  Certificate[]
   reservations  Reservation[]
+  /// Bildirim tercihleri (NotificationPrefs); boşsa varsayılanlar (hepsi açık, sessiz saat/özet kapalı).
+  notificationPrefs Json?
+  badges        UserBadge[]
   createdAt     DateTime       @default(now())
 
   @@index([businessId])
@@ -192,6 +195,8 @@ model Listing {
   /// İşletme iptal ettiyse dolu (active da false olur).
   cancelledAt        DateTime?
   cancelReason       String?
+  /// Yüklenen fotoğrafın yolu ("/uploads/<uuid>.jpg").
+  photoUrl           String?
   holds              Hold[]
   redemptions        Redemption[]
   reservations       Reservation[]
@@ -241,6 +246,9 @@ enum NotificationType {
   POOL_TRANSFER
   POOL_IN
   POOL_OUT
+  BADGE
+  GOAL
+  DISCOUNT_NEARBY
 }
 
 /// Uygulama içi bildirim. İhtiyaç sahibi hakkında hiçbir bilgi taşımaz.
@@ -341,4 +349,27 @@ model Hold {
   @@index([beneficiaryId, status])
   @@index([businessId, status, expiresAt])
   @@index([businessId, code])
+}
+
+/// Kazanılmış rozetler (idempotent ödül ve BADGE bildirimi için). Rozet koşulları okuma anında hesaplanır.
+model UserBadge {
+  id       String   @id @default(cuid())
+  userId   String
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  key      String
+  earnedAt DateTime
+
+  @@unique([userId, key])
+}
+
+/// Mahalle hedefi: ilçe + ay için ulaşılacak birim sayısı (sıralama tablosu yok).
+model Goal {
+  id       String @id @default(cuid())
+  district String
+  title    String
+  target   Int
+  /// YYYY-MM (İstanbul).
+  month    String
+
+  @@unique([district, month])
 }

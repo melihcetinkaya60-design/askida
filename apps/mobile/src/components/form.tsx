@@ -6,12 +6,12 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Text,
   TextInput,
   View,
   type TextInputProps,
 } from 'react-native';
 
+import { Text } from '@/components/themed-text';
 import { Brand } from '@/constants/theme';
 
 /** Klavyenin girişleri örtmediği, kaydırılabilir form sayfası. */

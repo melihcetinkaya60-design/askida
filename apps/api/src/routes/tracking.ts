@@ -7,6 +7,7 @@ import {
   type ImpactSummary,
   type ImpactResponse,
   type MonthlyReport,
+  type MonthlySummary,
   type NotificationItem,
   type NotificationsResponse,
 } from "@askida/shared";
@@ -49,6 +50,51 @@ const toPublicCert = (c: {
   issuedAt: c.issuedAt.toISOString(),
   ...(c.revokedAt && { revoked: true }),
 });
+
+const monthQuery = z.object({ month: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/).optional() });
+
+async function buildMonthlySummary(donorId: string, monthParam?: string): Promise<MonthlySummary> {
+  const month = monthParam ?? new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Istanbul" }).format(now()).slice(0, 7);
+  const range = { gte: startOfMonthIstanbul(undefined, month), lt: startOfNextMonthIstanbul(month) };
+  // Havuz aktarımı kayıtları aynı bağışın devamıdır; çift sayılmaz.
+  const donationWhere = { donorId, status: "PAID" as const, pooledFromId: null, createdAt: range };
+  const [perBusiness, sums, usedUnits] = await Promise.all([
+    prisma.donation.groupBy({ by: ["businessId"], where: donationWhere, _sum: { units: true } }),
+    prisma.donation.aggregate({ where: donationWhere, _sum: { units: true, amountKurus: true, commissionKurus: true } }),
+    prisma.redemption.count({ where: { donation: { donorId }, createdAt: range } }),
+  ]);
+  const biz = await prisma.business.findMany({
+    where: { id: { in: perBusiness.map((p) => p.businessId) } },
+    select: { id: true, name: true, district: true, lat: true, lng: true },
+  });
+  const byId = new Map(biz.map((b) => [b.id, b]));
+  const businesses = perBusiness
+    .map((p) => ({ name: byId.get(p.businessId)!.name, district: byId.get(p.businessId)!.district, units: p._sum.units ?? 0 }))
+    .sort((a, b) => b.units - a.units);
+  // Mahalle haritası: ilçe başına bağış yapılan işletmelerin ortalama konumu ve birim toplamı.
+  const map = new Map<string, { latSum: number; lngSum: number; n: number; units: number }>();
+  for (const p of perBusiness) {
+    const b = byId.get(p.businessId)!;
+    const d = map.get(b.district) ?? { latSum: 0, lngSum: 0, n: 0, units: 0 };
+    d.latSum += b.lat;
+    d.lngSum += b.lng;
+    d.n++;
+    d.units += p._sum.units ?? 0;
+    map.set(b.district, d);
+  }
+  return {
+    month,
+    donatedUnits: sums._sum.units ?? 0,
+    usedUnits,
+    amountKurus: sums._sum.amountKurus ?? 0,
+    commissionKurus: sums._sum.commissionKurus ?? 0,
+    districts: [...new Set(businesses.map((b) => b.district))].sort((a, b) => a.localeCompare(b, "tr")),
+    businesses,
+    districtsMap: [...map.entries()]
+      .map(([district, d]) => ({ district, lat: d.latSum / d.n, lng: d.lngSum / d.n, units: d.units }))
+      .sort((a, b) => b.units - a.units),
+  };
+}
 
 export async function trackingRoutes(app: FastifyInstance) {
   // "Bağışım nerede": bağışçının birimlerinin ulaştığı anlar (ihtiyaç sahibi bilgisi yok).
@@ -113,36 +159,17 @@ export async function trackingRoutes(app: FastifyInstance) {
 
   // Aylık etki raporu (İstanbul ayı): bağışçının bağışları ve ulaşan birimleri; ihtiyaç sahibi bilgisi yok.
   app.get("/me/report", { preHandler: app.authenticate }, async (req, reply) => {
-    const q = z.object({ month: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/).optional() }).safeParse(req.query);
+    const q = monthQuery.safeParse(req.query);
     if (!q.success) return reply.code(400).send({ error: "Ay YYYY-MM biçiminde olmalı" });
-    const month = q.data.month ?? new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Istanbul" }).format(now()).slice(0, 7);
-    const range = { gte: startOfMonthIstanbul(undefined, month), lt: startOfNextMonthIstanbul(month) };
-    const donorId = req.user.sub;
-    // Havuz aktarımı kayıtları aynı bağışın devamıdır; çift sayılmaz.
-    const donationWhere = { donorId, status: "PAID" as const, pooledFromId: null, createdAt: range };
-    const [perBusiness, sums, usedUnits] = await Promise.all([
-      prisma.donation.groupBy({ by: ["businessId"], where: donationWhere, _sum: { units: true } }),
-      prisma.donation.aggregate({ where: donationWhere, _sum: { units: true, amountKurus: true, commissionKurus: true } }),
-      prisma.redemption.count({ where: { donation: { donorId }, createdAt: range } }),
-    ]);
-    const biz = await prisma.business.findMany({
-      where: { id: { in: perBusiness.map((p) => p.businessId) } },
-      select: { id: true, name: true, district: true },
-    });
-    const byId = new Map(biz.map((b) => [b.id, b]));
-    const businesses = perBusiness
-      .map((p) => ({ name: byId.get(p.businessId)!.name, district: byId.get(p.businessId)!.district, units: p._sum.units ?? 0 }))
-      .sort((a, b) => b.units - a.units);
-    const report: MonthlyReport = {
-      month,
-      donatedUnits: sums._sum.units ?? 0,
-      usedUnits,
-      amountKurus: sums._sum.amountKurus ?? 0,
-      commissionKurus: sums._sum.commissionKurus ?? 0,
-      districts: [...new Set(businesses.map((b) => b.district))].sort((a, b) => a.localeCompare(b, "tr")),
-      businesses,
-    };
-    return report;
+    const { districtsMap: _omit, ...report } = await buildMonthlySummary(req.user.sub, q.data.month);
+    return report satisfies MonthlyReport;
+  });
+
+  // Mobil aylık özet: /me/report + mahalle haritası (ilçe daireleri).
+  app.get("/me/monthly-summary", { preHandler: app.authenticate }, async (req, reply) => {
+    const q = monthQuery.safeParse(req.query);
+    if (!q.success) return reply.code(400).send({ error: "Ay YYYY-MM biçiminde olmalı" });
+    return buildMonthlySummary(req.user.sub, q.data.month);
   });
 
   app.get("/me/notifications", { preHandler: app.authenticate }, async (req) => {

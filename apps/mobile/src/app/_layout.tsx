@@ -2,6 +2,7 @@ import { DarkTheme, DefaultTheme, ThemeProvider, Stack } from 'expo-router';
 import { useColorScheme } from 'react-native';
 
 import { Brand } from '@/constants/theme';
+import { AccessibilityProvider } from '@/lib/a11y';
 import { AuthProvider } from '@/lib/auth';
 import { copy } from '@/constants/copy';
 
@@ -10,6 +11,7 @@ export default function RootLayout() {
   return (
     <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
       <AuthProvider>
+      <AccessibilityProvider>
       <Stack screenOptions={{ headerTintColor: Brand.primary }}>
         <Stack.Screen name="index" options={{ title: 'Askıda' }} />
         <Stack.Screen name="explore" options={{ title: 'Nasıl çalışır?' }} />
@@ -30,7 +32,11 @@ export default function RootLayout() {
         <Stack.Screen name="ayirma" options={{ title: 'Ayırmam', headerBackVisible: false, gestureEnabled: false }} />
         <Stack.Screen name="qr-kart" options={{ title: 'QR kartım' }} />
         <Stack.Screen name="kota-doldu" options={{ title: 'Günlük hak' }} />
+        <Stack.Screen name="gorunum" options={{ title: 'Görünüm' }} />
+        <Stack.Screen name="bildirim-ayarlari" options={{ title: 'Bildirim ayarları' }} />
+        <Stack.Screen name="rozetlerim" options={{ title: 'Rozetlerim' }} />
       </Stack>
+      </AccessibilityProvider>
       </AuthProvider>
     </ThemeProvider>
   );

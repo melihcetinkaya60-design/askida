@@ -1,9 +1,10 @@
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
-import { router, useFocusEffect } from 'expo-router';
+import { ActivityIndicator, Alert, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { router, useFocusEffect, type Href } from 'expo-router';
 import type { NotificationsResponse, Role } from '@askida/shared';
 
 import { Button, ErrorText, FormScreen, formStyles } from '@/components/form';
+import { Text } from '@/components/themed-text';
 import { copy } from '@/constants/copy';
 import { Brand } from '@/constants/theme';
 import { api } from '@/lib/api';
@@ -67,6 +68,9 @@ export default function Hesabim() {
       <FormScreen>
         <Text style={formStyles.text}>Oturum açık değil.</Text>
         <Button title="Giriş yap" onPress={() => router.replace('/giris')} />
+        <View style={styles.card}>
+          <NavRow label="Görünüm" href="/gorunum" />
+        </View>
         <DemoPanel />
       </FormScreen>
     );
@@ -88,8 +92,20 @@ export default function Hesabim() {
           <NavRow label="Bildirimler" href="/bildirimler" badge={unread} />
           <NavRow label="Rezervasyonlarım" href="/rezervasyonlarim" />
           <NavRow label="Gönüllülük sertifikası" href="/sertifika" />
+          <NavRow label="Rozetlerim" href="/rozetlerim" />
+          <NavRow label="Bildirim ayarları" href="/bildirim-ayarlari" />
         </View>
       )}
+
+      {isBusiness && (
+        <View style={styles.card}>
+          <NavRow label="İşletme modu" href="/isletme" />
+        </View>
+      )}
+
+      <View style={styles.card}>
+        <NavRow label="Görünüm (yazı boyutu, kontrast, sade mod)" href="/gorunum" />
+      </View>
 
       {isBusiness && (
         <View style={styles.card}>
@@ -171,9 +187,9 @@ export default function Hesabim() {
   );
 }
 
-function NavRow({ label, href, badge }: { label: string; href: '/bagislarim' | '/bildirimler' | '/rezervasyonlarim' | '/sertifika'; badge?: number }) {
+function NavRow({ label, href, badge }: { label: string; href: string; badge?: number }) {
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={() => router.push(href)} style={styles.row}>
+    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={() => router.push(href as Href)} style={[styles.row, styles.navRow]}>
       <Text style={styles.nav}>
         {label}
         {badge ? `  (${badge})` : ''}
@@ -195,6 +211,7 @@ function Row({ k, v }: { k: string; v: string }) {
 const styles = StyleSheet.create({
   card: { backgroundColor: '#fff', borderRadius: 16, borderWidth: 1, borderColor: '#eee', padding: 16, gap: 10 },
   row: { flexDirection: 'row', justifyContent: 'space-between', gap: 12 },
+  navRow: { minHeight: 44, alignItems: 'center' },
   nav: { color: Brand.primary, fontSize: 15, fontWeight: '600', paddingVertical: 4 },
   danger: { color: '#c62828', fontSize: 15, fontWeight: '600', textAlign: 'center', paddingVertical: 8 },
   input: { borderWidth: 1, borderColor: '#ddd', borderRadius: 10, padding: 12, fontSize: 16, color: Brand.ink },

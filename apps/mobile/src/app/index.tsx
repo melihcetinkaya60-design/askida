@@ -1,16 +1,20 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, FlatList, Linking, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, FlatList, Linking, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { Link, router, useFocusEffect, type Href } from 'expo-router';
 import * as Location from 'expo-location';
 import { locativeTr, type NotificationsResponse } from '@askida/shared';
 
 import { BusinessCard } from '@/components/business-card';
 import { BusinessMap } from '@/components/business-map';
+import { GoalBars } from '@/components/goal-progress';
+import { PressableScale } from '@/components/motion';
+import { Text } from '@/components/themed-text';
 import { FilterChip, StateView } from '@/components/ui';
 import { Brand } from '@/constants/theme';
 import { api, errorMessage, getImpactSummary, getQuota, isNetworkError, listBusinesses } from '@/lib/api';
+import { useA11y } from '@/lib/a11y';
 import { useAuth } from '@/lib/auth';
-import { businessDietTags, dietLabel, isOpenNow, kindOf } from '@/lib/business-ui';
+import { businessDietTags, dietLabel, isDimmed, isOpenNow, kindOf, metaLine, nextOpenLine } from '@/lib/business-ui';
 import { useOnboardingGate } from '@/lib/onboarding';
 import { serverNow, syncServerClock } from '@/lib/server-time';
 import {
@@ -85,6 +89,7 @@ function matches(b: BusinessX, f: Filter, diet: DietTag | null, openOnly: boolea
 export default function Home() {
   const { user, token } = useAuth();
   const ready = useOnboardingGate();
+  const { simpleMode } = useA11y();
   const [unread, setUnread] = useState(0);
   const [items, setItems] = useState<BusinessX[] | null>(null);
   const [error, setError] = useState<{ text: string; offline: boolean } | null>(null);
@@ -93,7 +98,8 @@ export default function Home() {
   const [diet, setDiet] = useState<DietTag | null>(null);
   const [openOnly, setOpenOnly] = useState(false);
   const [userCoords, setUserCoords] = useState<Coords | null>(null);
-  const [view, setView] = useState<ViewMode>('list');
+  const [viewPref, setView] = useState<ViewMode>('list');
+  const view: ViewMode = simpleMode ? 'list' : viewPref;
   const [locReason, setLocReason] = useState<'denied' | 'unavailable' | null>(null);
   const [quota, setQuota] = useState<Quota | null>(null);
   const [impact, setImpact] = useState<ImpactSummary | null>(null);
@@ -201,7 +207,7 @@ export default function Home() {
           <Pressable
             style={[styles.scan, { backgroundColor: Brand.primary }]}
             accessibilityRole="button"
-            accessibilityLabel={user ? 'Hesabım' : 'Giriş yap'}
+            accessibilityLabel={user ? (unread > 0 ? `Hesabım, ${unread} okunmamış bildirim` : 'Hesabım') : 'Giriş yap'}
             onPress={() => router.push(user ? '/hesabim' : '/giris')}
           >
             <Text style={styles.scanText}>{user ? 'Hesabım' : 'Giriş yap'}</Text>
@@ -315,7 +321,8 @@ export default function Home() {
       ListHeaderComponent={
         <View>
           {hero}
-          {controls}
+          <GoalBars max={simpleMode ? 1 : 2} />
+          {simpleMode ? <Text style={styles.simpleTitle}>Yakınımdaki askılar</Text> : controls}
         </View>
       }
       ListEmptyComponent={
@@ -337,13 +344,33 @@ export default function Home() {
           />
         ))
       }
-      renderItem={({ item: b }) => <BusinessCard b={b} />}
+      renderItem={({ item: b }) => (simpleMode ? <BigBusinessButton b={b} /> : <BusinessCard b={b} />)}
       ItemSeparatorComponent={() => <View style={{ height: 10 }} />}
     />
   );
 }
 
+/** Sade mod: büyük, tek satırlık dokunma hedefi. */
+function BigBusinessButton({ b }: { b: BusinessX }) {
+  const dimmed = isDimmed(b);
+  return (
+    <PressableScale
+      accessibilityRole="button"
+      accessibilityLabel={`${b.name}, ${metaLine(b)}`}
+      onPress={() => router.push(`/nokta/${b.id}`)}
+      style={[styles.big, dimmed && { opacity: 0.55 }]}
+    >
+      <Text style={styles.bigName}>{b.name}</Text>
+      <Text style={styles.bigMeta}>{dimmed ? nextOpenLine(b) : metaLine(b)}</Text>
+    </PressableScale>
+  );
+}
+
 const styles = StyleSheet.create({
+  simpleTitle: { fontSize: 22, fontWeight: '800', color: Brand.ink, marginTop: 12, marginBottom: 6 },
+  big: { minHeight: 88, backgroundColor: '#fff', borderRadius: 20, borderWidth: 2, borderColor: Brand.primary, padding: 18, justifyContent: 'center', gap: 4 },
+  bigName: { fontSize: 20, fontWeight: '800', color: Brand.ink },
+  bigMeta: { fontSize: 15, color: Brand.muted },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 4 },
   scan: { backgroundColor: Brand.ink, minHeight: 44, paddingHorizontal: 16, justifyContent: 'center', borderRadius: 999 },
   dot: { position: 'absolute', top: -4, right: -4, minWidth: 18, height: 18, borderRadius: 9, backgroundColor: '#c92a2a', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4, borderWidth: 1.5, borderColor: '#fff' },

@@ -3,6 +3,7 @@ import { locativeTr, type Category } from "@askida/shared";
 import { prisma } from "../db.js";
 import { haversineKm } from "../lib/geo.js";
 import { now as clockNow } from "../lib/clock.js";
+import { notifyMany, type NotifyInput } from "../lib/notify.js";
 import { SERIALIZABLE, isUniqueViolation, withSerializableRetry } from "../lib/tx.js";
 
 export const POOL_DAYS_DEFAULT = 30;
@@ -219,7 +220,7 @@ async function transfer(donationId: string, targetId: string, targetName: string
       select: { id: true, businessId: true },
     });
     const meta = { donationId: d.id, fromBusinessId: d.businessId, toBusinessId: targetId };
-    const notes: Prisma.NotificationCreateManyInput[] = [];
+    const notes: NotifyInput[] = [];
     if (d.donorId) {
       notes.push({
         userId: d.donorId,
@@ -236,7 +237,7 @@ async function transfer(donationId: string, targetId: string, targetName: string
         notes.push({ userId: o.id, type: "POOL_IN", title: "Havuzdan askı geldi", body: `${d.business.name}'tan ${conv.units} askı bakiyesi işletmenize aktarıldı.`, data: meta });
       }
     }
-    if (notes.length) await tx.notification.createMany({ data: notes });
+    await notifyMany(tx, notes);
     return { sourceUnits: moved, targetUnits: conv.units, remainderKurus: conv.remainderKurus, fromBusiness: d.business.name, toBusiness: targetName };
   }, SERIALIZABLE);
 }
