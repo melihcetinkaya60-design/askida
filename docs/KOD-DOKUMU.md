@@ -3,7 +3,19 @@
 Her commit'te hangi dosyaların değiştiği. En yeni üstte. Bu dosya `scripts/kod-dokumu.sh` ile otomatik üretilir; elle düzenlemeyin.
 Özet açıklamalar için [GUNCELLEMELER.md](GUNCELLEMELER.md).
 
-Toplam commit: 22 · Son güncelleme: 30.11.2026 11:12
+Toplam commit: 24 · Son güncelleme: 30.11.2026 11:26
+
+## 30.11.2026 11:26 · `eb9a48d` · Güncelleme günlüğü: proje GitHub'da
+
+| Dosya | + | − |
+|---|---:|---:|
+| `docs/GUNCELLEMELER.md` | 4 | 3 |
+
+## 30.11.2026 11:12 · `c238dda` · Kod dökümü güncellendi
+
+| Dosya | + | − |
+|---|---:|---:|
+| `docs/KOD-DOKUMU.md` | 13 | 1 |
 
 ## 30.11.2026 11:12 · `610ad11` · Güncelleme günlüğü: GitHub hazırlığı
 
