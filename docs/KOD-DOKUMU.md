@@ -3,33 +3,45 @@
 Her commit'te hangi dosyaların değiştiği. En yeni üstte. Bu dosya `scripts/kod-dokumu.sh` ile otomatik üretilir; elle düzenlemeyin.
 Özet açıklamalar için [GUNCELLEMELER.md](GUNCELLEMELER.md).
 
-Toplam commit: 24 · Son güncelleme: 30.11.2026 11:26
+Toplam commit: 26 · Son güncelleme: 30.11.2026 11:30
 
-## 30.11.2026 11:26 · `eb9a48d` · Güncelleme günlüğü: proje GitHub'da
+## 30.11.2026 11:30 · `b815133` · Güncelleme günlüğü: depo herkese açık
 
 | Dosya | + | − |
 |---|---:|---:|
-| `docs/GUNCELLEMELER.md` | 4 | 3 |
+| `docs/GUNCELLEMELER.md` | 6 | 2 |
 
-## 30.11.2026 11:12 · `c238dda` · Kod dökümü güncellendi
+## 30.11.2026 11:26 · `2af8413` · Kod dökümü güncellendi
 
 | Dosya | + | − |
 |---|---:|---:|
 | `docs/KOD-DOKUMU.md` | 13 | 1 |
 
-## 30.11.2026 11:12 · `610ad11` · Güncelleme günlüğü: GitHub hazırlığı
+## 30.11.2026 11:26 · `a073ccb` · Güncelleme günlüğü: proje GitHub'da
+
+| Dosya | + | − |
+|---|---:|---:|
+| `docs/GUNCELLEMELER.md` | 4 | 3 |
+
+## 30.11.2026 11:12 · `2a661eb` · Kod dökümü güncellendi
+
+| Dosya | + | − |
+|---|---:|---:|
+| `docs/KOD-DOKUMU.md` | 13 | 1 |
+
+## 30.11.2026 11:12 · `b17a158` · Güncelleme günlüğü: GitHub hazırlığı
 
 | Dosya | + | − |
 |---|---:|---:|
 | `docs/GUNCELLEMELER.md` | 6 | 0 |
 
-## 27.11.2026 18:05 · `b807b7a` · Kod dökümü güncellendi
+## 27.11.2026 18:05 · `7589037` · Kod dökümü güncellendi
 
 | Dosya | + | − |
 |---|---:|---:|
 | `docs/KOD-DOKUMU.md` | 24 | 1 |
 
-## 27.11.2026 18:05 · `6658f6c` · Sayaç: şu an askıda sayısı bağıştan / esnafın eklediği olarak ayrıldı (API, web, mobil)
+## 27.11.2026 18:05 · `9c8cfb4` · Sayaç: şu an askıda sayısı bağıştan / esnafın eklediği olarak ayrıldı (API, web, mobil)
 
 | Dosya | + | − |
 |---|---:|---:|
@@ -46,13 +58,13 @@ Toplam commit: 24 · Son güncelleme: 30.11.2026 11:26
 | `packages/shared/src/index.ts` | 20 | 7 |
 | `pnpm-lock.yaml` | (bağımlılık kilidi) | |
 
-## 27.11.2026 15:21 · `11a5b69` · Kod dökümü güncellendi
+## 27.11.2026 15:21 · `6067e60` · Kod dökümü güncellendi
 
 | Dosya | + | − |
 |---|---:|---:|
 | `docs/KOD-DOKUMU.md` | 98 | 1 |
 
-## 27.11.2026 15:21 · `a14db81` · Web iyileştirmeleri: yasal sayfalar, SEO ve paylaşım görselleri, şeffaflık, etki haritası, esnaf vitrini, kurumsal, aylık rapor, filtreler, paylaşım kartları, erişilebilirlik
+## 27.11.2026 15:21 · `2fdee97` · Web iyileştirmeleri: yasal sayfalar, SEO ve paylaşım görselleri, şeffaflık, etki haritası, esnaf vitrini, kurumsal, aylık rapor, filtreler, paylaşım kartları, erişilebilirlik
 
 | Dosya | + | − |
 |---|---:|---:|
@@ -143,26 +155,26 @@ Toplam commit: 24 · Son güncelleme: 30.11.2026 11:26
 | `docs/ozellikler/web-iyilestirmeleri-spec.md` | 42 | 0 |
 | `packages/shared/src/index.ts` | 131 | 0 |
 
-## 26.11.2026 17:31 · `b1543f8` · Kod dökümü güncellendi
+## 26.11.2026 17:31 · `c7f509e` · Kod dökümü güncellendi
 
 | Dosya | + | − |
 |---|---:|---:|
 | `docs/KOD-DOKUMU.md` | 14 | 1 |
 
-## 26.11.2026 17:31 · `6e6590f` · Alan adı araştırması (docs/alan-adi.md)
+## 26.11.2026 17:31 · `c10aa32` · Alan adı araştırması (docs/alan-adi.md)
 
 | Dosya | + | − |
 |---|---:|---:|
 | `docs/GUNCELLEMELER.md` | 6 | 0 |
 | `docs/alan-adi.md` | 115 | 0 |
 
-## 26.11.2026 17:17 · `48c9c73` · Kod dökümü güncellendi
+## 26.11.2026 17:17 · `2c4cb83` · Kod dökümü güncellendi
 
 | Dosya | + | − |
 |---|---:|---:|
 | `docs/KOD-DOKUMU.md` | 48 | 1 |
 
-## 26.11.2026 17:17 · `9f91998` · iOS hazırlıkları: app.askida yapılandırması, ikon, eas.json, iOS ödeme dili, hesap silme, mağaza dokümanları ve TestFlight kontrol listesi
+## 26.11.2026 17:17 · `7b1fa8d` · iOS hazırlıkları: app.askida yapılandırması, ikon, eas.json, iOS ödeme dili, hesap silme, mağaza dokümanları ve TestFlight kontrol listesi
 
 | Dosya | + | − |
 |---|---:|---:|
@@ -203,13 +215,13 @@ Toplam commit: 24 · Son güncelleme: 30.11.2026 11:26
 | `packages/shared/src/index.ts` | 2 | 0 |
 | `pnpm-lock.yaml` | (bağımlılık kilidi) | |
 
-## 26.11.2026 17:03 · `abfbdca` · Kod dökümü güncellendi
+## 26.11.2026 17:03 · `d201f67` · Kod dökümü güncellendi
 
 | Dosya | + | − |
 |---|---:|---:|
 | `docs/KOD-DOKUMU.md` | 59 | 1 |
 
-## 26.11.2026 17:03 · `627302f` · Şeffaflık ve takip: Bağışım nerede, bildirimler, komisyon şeffaflığı ve sayaçlar, makbuz ve gönüllülük sertifikası, son saat indirimli satış, bakiye havuzu (API, web, mobil)
+## 26.11.2026 17:03 · `ba7b3e3` · Şeffaflık ve takip: Bağışım nerede, bildirimler, komisyon şeffaflığı ve sayaçlar, makbuz ve gönüllülük sertifikası, son saat indirimli satış, bakiye havuzu (API, web, mobil)
 
 | Dosya | + | − |
 |---|---:|---:|
@@ -261,13 +273,13 @@ Toplam commit: 24 · Son güncelleme: 30.11.2026 11:26
 | `docs/GUNCELLEMELER.md` | 16 | 0 |
 | `packages/shared/src/index.ts` | 225 | 7 |
 
-## 26.11.2026 16:57 · `a2d3261` · Kod dökümü güncellendi
+## 26.11.2026 16:57 · `a7a420e` · Kod dökümü güncellendi
 
 | Dosya | + | − |
 |---|---:|---:|
 | `docs/KOD-DOKUMU.md` | 231 | 0 |
 
-## 26.11.2026 16:57 · `f504975` · Dokümanlar: rakip analizi, kod dökümü betiği
+## 26.11.2026 16:57 · `1593610` · Dokümanlar: rakip analizi, kod dökümü betiği
 
 | Dosya | + | − |
 |---|---:|---:|
@@ -275,20 +287,20 @@ Toplam commit: 24 · Son güncelleme: 30.11.2026 11:26
 | `docs/rakip-analizi.md` | 71 | 0 |
 | `scripts/kod-dokumu.sh` | 28 | 0 |
 
-## 26.11.2026 16:52 · `ea87026` · Güncelleme günlüğü (docs/GUNCELLEMELER.md) ve şeffaflık/takip özellik tasarımı
+## 26.11.2026 16:52 · `9cfca1b` · Güncelleme günlüğü (docs/GUNCELLEMELER.md) ve şeffaflık/takip özellik tasarımı
 
 | Dosya | + | − |
 |---|---:|---:|
 | `docs/GUNCELLEMELER.md` | 40 | 0 |
 | `docs/ozellikler/seffaflik-ve-takip-spec.md` | 60 | 0 |
 
-## 26.11.2026 16:44 · `48060a3` · Yol haritası: web oturumunu httpOnly çereze taşı
+## 26.11.2026 16:44 · `094b516` · Yol haritası: web oturumunu httpOnly çereze taşı
 
 | Dosya | + | − |
 |---|---:|---:|
 | `docs/yol-haritasi.md` | 1 | 0 |
 
-## 26.11.2026 16:43 · `7ebc3b6` · Web giriş ve kayıt: e-posta, SMS kodu, Apple/Google (geliştirme modu), işletme girişi ve kaydı, Hesabım; panel ortak girişe geçti
+## 26.11.2026 16:43 · `c6a88f6` · Web giriş ve kayıt: e-posta, SMS kodu, Apple/Google (geliştirme modu), işletme girişi ve kaydı, Hesabım; panel ortak girişe geçti
 
 | Dosya | + | − |
 |---|---:|---:|
@@ -307,13 +319,13 @@ Toplam commit: 24 · Son güncelleme: 30.11.2026 11:26
 | `apps/web/src/lib/authUi.ts` | 58 | 0 |
 | `apps/web/src/lib/useAuthFlow.ts` | 33 | 0 |
 
-## 26.11.2026 16:39 · `8a502a7` · Yol haritası: giriş sağlayıcıları ve SMS hız sınırı
+## 26.11.2026 16:39 · `d41bf83` · Yol haritası: giriş sağlayıcıları ve SMS hız sınırı
 
 | Dosya | + | − |
 |---|---:|---:|
 | `docs/yol-haritasi.md` | 3 | 1 |
 
-## 26.11.2026 16:39 · `554bb29` · Giriş ve kayıt: e-posta, telefon (SMS kodu), Apple ve Google (geliştirme modu), işletme kaydı; mobil ekranlar
+## 26.11.2026 16:39 · `003f008` · Giriş ve kayıt: e-posta, telefon (SMS kodu), Apple ve Google (geliştirme modu), işletme kaydı; mobil ekranlar
 
 | Dosya | + | − |
 |---|---:|---:|
@@ -342,7 +354,7 @@ Toplam commit: 24 · Son güncelleme: 30.11.2026 11:26
 | `packages/shared/src/index.ts` | 109 | 0 |
 | `pnpm-lock.yaml` | (bağımlılık kilidi) | |
 
-## 26.11.2026 16:03 · `21e04fa` · Harita görünümü (web Leaflet/OSM, mobil react-native-maps), mobilde QR okutma, panelde QR sticker
+## 26.11.2026 16:03 · `0b0643f` · Harita görünümü (web Leaflet/OSM, mobil react-native-maps), mobilde QR okutma, panelde QR sticker
 
 | Dosya | + | − |
 |---|---:|---:|
@@ -359,7 +371,7 @@ Toplam commit: 24 · Son güncelleme: 30.11.2026 11:26
 | `apps/web/src/components/BusinessMapLoader.tsx` | 8 | 0 |
 | `pnpm-lock.yaml` | (bağımlılık kilidi) | |
 
-## 26.11.2026 15:55 · `448b7d9` · Mobil Yakınımda ekranı (konum, mesafe, kategori filtresi, askıdaki ürünler), dokümanlar
+## 26.11.2026 15:55 · `04a7559` · Mobil Yakınımda ekranı (konum, mesafe, kategori filtresi, askıdaki ürünler), dokümanlar
 
 | Dosya | + | − |
 |---|---:|---:|
@@ -374,7 +386,7 @@ Toplam commit: 24 · Son güncelleme: 30.11.2026 11:26
 | `docs/yol-haritasi.md` | 16 | 1 |
 | `pnpm-lock.yaml` | (bağımlılık kilidi) | |
 
-## 26.11.2026 15:45 · `3ed1653` · Askıya ekle: işletme ürün ilanları (API, web paneli), Node 22, mobil .env
+## 26.11.2026 15:45 · `4cb9ac1` · Askıya ekle: işletme ürün ilanları (API, web paneli), Node 22, mobil .env
 
 | Dosya | + | − |
 |---|---:|---:|
@@ -389,7 +401,7 @@ Toplam commit: 24 · Son güncelleme: 30.11.2026 11:26
 | `apps/web/src/components/BusinessCard.tsx` | 16 | 3 |
 | `packages/shared/src/index.ts` | 36 | 0 |
 
-## 26.11.2026 15:17 · `c6fb1ff` · Askıda monorepo başlangıç yapısı: API, web, mobil, ortak paket
+## 26.11.2026 15:17 · `2a55e73` · Askıda monorepo başlangıç yapısı: API, web, mobil, ortak paket
 
 | Dosya | + | − |
 |---|---:|---:|
