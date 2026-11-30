@@ -22,7 +22,7 @@ Her şey TypeScript; web, mobil ve backend aynı `@askida/shared` sözleşmeleri
 
 ## Gereksinimler
 
-- **Node.js 22+** (Expo SDK 58 bunu istiyor; bilgisayarda şu an 20 var):
+- **Node.js 24+** (context-mode eklentisi 24.15+ istiyor; proje 22+ ile de çalışır) (Expo SDK 58 bunu istiyor; bilgisayarda şu an 20 var):
   `nvm install 22 && nvm use 22`
 - pnpm (kurulu), Docker (kurulu)
 

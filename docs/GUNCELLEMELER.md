@@ -4,6 +4,10 @@ Projede yapılan her değişiklik en yeni üstte olacak şekilde buraya yazılı
 
 ## 30 Kasım 2026
 
+### 11:58 · Node 24 ve context-mode eklentisi
+- Kullanıcı Node 24'ü (varsayılan) ve Claude Code için context-mode eklentisini kurdu (araç çıktısını sohbet bağlamının dışında tutar; veriler `~/.context-mode`'da yerel).
+- Proje Node 24 ile kontrol edildi: API testleri 14/14, web ve mobil tip kontrolü temiz, API, Expo ve web sunucuları çalışıyor. `.nvmrc` 24'e güncellendi.
+
 ### 11:48 · Uygulama iPhone'da (Expo Go) açıldı
 - iOS Expo Go artık Expo hesabıyla giriş istiyor: bilgisayarda `npx expo login` (hesap: melihcetinkaya) ve telefonda Expo Go'da aynı hesapla giriş yapıldı; uygulama telefonda açıldı.
 - Türkçe karakterli klasör yolu için kısayol: `~/askida` → `~/Masaüstü/askıda`.
