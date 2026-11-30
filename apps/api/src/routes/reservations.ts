@@ -10,6 +10,7 @@ import {
 } from "@askida/shared";
 import { prisma } from "../db.js";
 import { startOfTodayIstanbul } from "../lib/geo.js";
+import { now as clockNow } from "../lib/clock.js";
 import { HttpError, SERIALIZABLE, isUniqueViolation, withSerializableRetry } from "../lib/tx.js";
 import { mockProvider, type PaymentProvider } from "../payments/provider.js";
 
@@ -73,7 +74,7 @@ export async function reservationRoutes(app: FastifyInstance) {
     const replayed = await replay();
     if (replayed) return replayed;
 
-    const now = new Date();
+    const now = clockNow();
     const listing = await prisma.listing.findFirst({
       where: { id: listingId, active: true, business: { active: true } },
       select: { discountPriceKurus: true, discountMinutes: true, availableUntil: true, quantity: true, businessId: true, title: true },
@@ -98,7 +99,7 @@ export async function reservationRoutes(app: FastifyInstance) {
       const created = await withSerializableRetry(() =>
         prisma.$transaction(async (tx) => {
           const dec = await tx.listing.updateMany({
-            where: { id: listingId, active: true, quantity: { gte: quantity }, availableUntil: { gt: new Date() } },
+            where: { id: listingId, active: true, quantity: { gte: quantity }, availableUntil: { gt: clockNow() } },
             data: { quantity: { decrement: quantity } },
           });
           // TODO: gerçek sağlayıcıda burada ödeme iadesi tetiklenir (sahte sağlayıcıda para hareketi yok).

@@ -4,6 +4,7 @@ import { z } from "zod";
 import {
   markNotificationsReadSchema,
   type CertificatePublic,
+  type ImpactSummary,
   type ImpactResponse,
   type MonthlyReport,
   type NotificationItem,
@@ -11,7 +12,8 @@ import {
 } from "@askida/shared";
 import { prisma } from "../db.js";
 import { isUniqueViolation } from "../lib/tx.js";
-import { startOfMonthIstanbul, startOfNextMonthIstanbul } from "../lib/geo.js";
+import { now } from "../lib/clock.js";
+import { startOfMonthIstanbul, startOfNextMonthIstanbul, startOfTodayIstanbul } from "../lib/geo.js";
 
 /** Karışabilecek karakterler (0/O, 1/I/L) çıkarıldı. */
 const CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
@@ -77,11 +79,43 @@ export async function trackingRoutes(app: FastifyInstance) {
     return res;
   });
 
+  // Ana sayfa etki satırı: "Bıraktığın 2 porsiyon bugün Fatih'te ulaştı · bu ay 14 kişi".
+  app.get("/me/impact-summary", { preHandler: app.authenticate }, async (req) => {
+    const donorId = req.user.sub;
+    const at = now();
+    const [thisMonthUsed, last] = await Promise.all([
+      prisma.redemption.count({ where: { donation: { donorId }, createdAt: { gte: startOfMonthIstanbul(at), lte: at } } }),
+      prisma.redemption.findFirst({
+        where: { donation: { donorId } },
+        orderBy: { createdAt: "desc" },
+        select: { createdAt: true, business: { select: { district: true } } },
+      }),
+    ]);
+    let lastUsedUnits = 0;
+    if (last) {
+      const dayStart = startOfTodayIstanbul(last.createdAt);
+      lastUsedUnits = await prisma.redemption.count({
+        where: {
+          donation: { donorId },
+          business: { district: last.business.district },
+          createdAt: { gte: dayStart, lt: new Date(dayStart.getTime() + 24 * 60 * 60 * 1000) },
+        },
+      });
+    }
+    const res: ImpactSummary = {
+      thisMonthUsed,
+      lastUsedAt: last?.createdAt.toISOString() ?? null,
+      lastDistrict: last?.business.district ?? null,
+      lastUsedUnits,
+    };
+    return res;
+  });
+
   // Aylık etki raporu (İstanbul ayı): bağışçının bağışları ve ulaşan birimleri; ihtiyaç sahibi bilgisi yok.
   app.get("/me/report", { preHandler: app.authenticate }, async (req, reply) => {
     const q = z.object({ month: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/).optional() }).safeParse(req.query);
     if (!q.success) return reply.code(400).send({ error: "Ay YYYY-MM biçiminde olmalı" });
-    const month = q.data.month ?? new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Istanbul" }).format(new Date()).slice(0, 7);
+    const month = q.data.month ?? new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Istanbul" }).format(now()).slice(0, 7);
     const range = { gte: startOfMonthIstanbul(undefined, month), lt: startOfNextMonthIstanbul(month) };
     const donorId = req.user.sub;
     // Havuz aktarımı kayıtları aynı bağışın devamıdır; çift sayılmaz.

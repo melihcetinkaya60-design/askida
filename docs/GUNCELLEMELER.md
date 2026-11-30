@@ -4,6 +4,15 @@ Projede yapılan her değişiklik en yeni üstte olacak şekilde buraya yazılı
 
 ## 30 Kasım 2026
 
+### 12:45 · Mobil demo: çeşitlilik ve P1 iyileştirmeleri
+Tasarım: [docs/ozellikler/mobil-demo-spec.md](ozellikler/mobil-demo-spec.md) (kaynak: "Askıda mobil demo planı" araştırması).
+- **Demo verisi** (`pnpm --filter @askida/api seed:demo`, yalnızca geliştirme): Beyoğlu ve Fatih'te 12 işletme (lokanta, çorbacı, fırın, kafe, pideci, büfe, giyim, çocuk giyim, ayakkabıcı); dolu, az kaldı, tükendi, kapalı, son saat indirimli, iptal edilmiş ve yeni durumları; diyet etiketleri ve beden bilgisi; 6 rol (Elif, Can, Ayşe teyze, Mert, Hacı Lokantası, kurumsal); 60 günlük ~300 bağış ve ~390 kullanım; tutarlılık kontrolü 0 hata.
+- **Demo paneli:** Hesabım ve giriş ekranında, roller arasında tek dokunuşla geçiş ve demo saatini ileri alma (+30 dk / +1 sa / +3 sa). Demo uçları yalnızca `DEMO_MODE=true` ve production dışında açık.
+- **İhtiyaç sahibi akışı:** "Senin için 30 dk ayrıldı" (6 haneli kod, geri sayım, kasada kodla teslim), kalan günlük hak, kota doldu ekranı, stok yoksa en yakın alternatifler; Ayşe teyze için kayıtsız QR kart ekranı.
+- **Mobil ekranlar:** ilk açılış karşılama (3 ekran), yeni ana sayfa (selamlama, kişisel etki satırı, tür ve diyet filtreleri, durum rozetli kartlar), renkli harita pinleri ve alttan açılan kart, işletme detayı (canlı stok, geri sayım, yol tarifi, şeffaflık satırı, iptal edilen ilan + alternatifler), hızlı bağış tutarları ve paylaşılabilir onay ekranı, boş/hata durumları.
+- **Ürün kararı:** tükenmiş ya da kapalı işletmeye bağış yapılabilir ("ilk bırakan sen ol"); ihtiyaç sahibi orada ayırma yapamaz, alternatiflere yönlendirilir.
+- **API:** işletme türü, durum, kapanış saati, ayırmalar düşülmüş stok; `/holds`, `/me/quota`, `/me/impact-summary`, `/businesses/:id/alternatives`, ilan iptali; 26 otomatik test.
+
 ### 11:58 · Node 24 ve context-mode eklentisi
 - Kullanıcı Node 24'ü (varsayılan) ve Claude Code için context-mode eklentisini kurdu (araç çıktısını sohbet bağlamının dışında tutar; veriler `~/.context-mode`'da yerel).
 - Proje Node 24 ile kontrol edildi: API testleri 14/14, web ve mobil tip kontrolü temiz, API, Expo ve web sunucuları çalışıyor. `.nvmrc` 24'e güncellendi.

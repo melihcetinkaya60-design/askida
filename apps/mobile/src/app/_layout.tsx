@@ -25,6 +25,11 @@ export default function RootLayout() {
         <Stack.Screen name="bildirimler" options={{ title: 'Bildirimler' }} />
         <Stack.Screen name="rezervasyonlarim" options={{ title: 'Rezervasyonlarım' }} />
         <Stack.Screen name="sertifika" options={{ title: 'Gönüllülük sertifikası' }} />
+        <Stack.Screen name="karsilama" options={{ headerShown: false, gestureEnabled: false }} />
+        <Stack.Screen name="bagis-tamam" options={{ title: copy.doneTitle, headerBackVisible: false, gestureEnabled: false }} />
+        <Stack.Screen name="ayirma" options={{ title: 'Ayırmam', headerBackVisible: false, gestureEnabled: false }} />
+        <Stack.Screen name="qr-kart" options={{ title: 'QR kartım' }} />
+        <Stack.Screen name="kota-doldu" options={{ title: 'Günlük hak' }} />
       </Stack>
       </AuthProvider>
     </ThemeProvider>

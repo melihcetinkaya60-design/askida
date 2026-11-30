@@ -11,6 +11,7 @@ import { prisma } from "../db.js";
 import { istanbulDay, dayPartLabel, storyText } from "../lib/story.js";
 import { ttlCache } from "../lib/memory.js";
 import { startOfMonthIstanbul } from "../lib/geo.js";
+import { now as clockNow } from "../lib/clock.js";
 import { activeListingsWhere } from "./businesses.js";
 
 const CACHE_MS = 60_000;
@@ -104,7 +105,7 @@ export async function publicRoutes(app: FastifyInstance) {
   app.get("/public/stories", async (req, reply) => {
     const q = storiesQuery.safeParse(req.query);
     if (!q.success) return reply.code(400).send({ error: "Geçersiz sorgu" });
-    const now = new Date();
+    const now = clockNow();
     const rows = await prisma.redemption.findMany({
       where: {
         createdAt: { lte: new Date(now.getTime() - STORY_MIN_AGE_MS) },

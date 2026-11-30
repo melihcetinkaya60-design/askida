@@ -6,7 +6,7 @@ import { env } from "./env.js";
 
 const INVALID_SESSION = "Oturum geçersiz, lütfen tekrar giriş yapın";
 
-export type Role = "DONOR" | "BUSINESS_OWNER" | "CASHIER" | "ADMIN";
+export type Role = "DONOR" | "BUSINESS_OWNER" | "CASHIER" | "ADMIN" | "BENEFICIARY" | "CORPORATE";
 export type TokenPayload = { sub: string; role: Role; businessId: string | null };
 
 declare module "@fastify/jwt" {
@@ -20,6 +20,11 @@ declare module "fastify" {
   interface FastifyInstance {
     authenticate: (req: FastifyRequest, reply: FastifyReply) => Promise<void>;
     requireStaff: (req: FastifyRequest, reply: FastifyReply) => Promise<void>;
+    /** Uygulamalı ihtiyaç sahibi (BENEFICIARY + bağlı Beneficiary kaydı); req.beneficiaryId doldurulur. */
+    requireBeneficiary: (req: FastifyRequest, reply: FastifyReply) => Promise<void>;
+  }
+  interface FastifyRequest {
+    beneficiaryId: string | null;
   }
 }
 
@@ -35,6 +40,21 @@ export const authPlugin = fp(async (app: FastifyInstance) => {
     // Silinmiş kullanıcının eski token'ı geçersiz sayılır.
     const exists = await prisma.user.findUnique({ where: { id: req.user.sub }, select: { id: true } });
     if (!exists) return reply.code(401).send({ error: INVALID_SESSION });
+  });
+
+  app.decorateRequest("beneficiaryId", null);
+  app.decorate("requireBeneficiary", async (req: FastifyRequest, reply: FastifyReply) => {
+    try {
+      await req.jwtVerify();
+    } catch {
+      return reply.code(401).send({ error: "Giriş yapmanız gerekiyor" });
+    }
+    const u = await prisma.user.findUnique({ where: { id: req.user.sub }, select: { role: true, beneficiaryId: true } });
+    if (!u) return reply.code(401).send({ error: INVALID_SESSION });
+    if (u.role !== "BENEFICIARY" || !u.beneficiaryId) {
+      return reply.code(403).send({ error: "Bu işlem yalnızca ihtiyaç sahibi hesapları içindir" });
+    }
+    req.beneficiaryId = u.beneficiaryId;
   });
 
   /** Kasiyer veya işletme sahibi; rol ve businessId token'a değil veritabanına göre doğrulanır. */

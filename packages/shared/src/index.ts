@@ -8,6 +8,15 @@ export const CATEGORY_LABELS: Record<Category, string> = {
   CLOTHING: "Giyim",
 };
 
+export const DIET_TAGS = ["GLUTENSIZ", "VEJETARYEN", "HELAL", "SUTSUZ"] as const;
+export type DietTag = (typeof DIET_TAGS)[number];
+export const DIET_TAG_LABELS: Record<DietTag, string> = {
+  GLUTENSIZ: "Glutensiz",
+  VEJETARYEN: "Vejetaryen",
+  HELAL: "Helal",
+  SUTSUZ: "Sütsüz",
+};
+
 /** Uygulamalı ihtiyaç sahibi için tüm işletmelerde toplam günlük kullanım sınırı (iş planı 1.3). */
 export const BENEFICIARY_DAILY_LIMIT = 1;
 
@@ -175,7 +184,7 @@ export const businessRegisterSchema = z.object({
 });
 export type BusinessRegisterInput = z.input<typeof businessRegisterSchema>;
 
-export type Role = "DONOR" | "BUSINESS_OWNER" | "CASHIER" | "ADMIN";
+export type Role = "DONOR" | "BUSINESS_OWNER" | "CASHIER" | "ADMIN" | "BENEFICIARY" | "CORPORATE";
 export type AuthUser = {
   id: string;
   name: string;
@@ -211,6 +220,8 @@ export const redeemSchema = z.object({
   beneficiaryCode: z.string().trim().min(6).max(16).optional(),
   /** Doluysa bu ilandan, boşsa bağış bakiyesinden düşülür. */
   listingId: z.string().min(1).optional(),
+  /** Uygulamadan ayrılmış 6 haneli kod; verilirse ayırma tüketilir (beneficiary/işletme/ilan ayırmadan gelir). */
+  holdCode: z.string().regex(/^\d{6}$/, "6 haneli ayırma kodunu girin").optional(),
 });
 
 /** İndirim penceresi süresi seçenekleri (dakika). */
@@ -230,6 +241,9 @@ export const createListingSchema = z
     discountMinutes: z
       .union([z.literal(30), z.literal(60), z.literal(90), z.literal(120)])
       .default(60),
+    dietTags: z.array(z.enum(DIET_TAGS)).max(4).default([]),
+    /** Giyimde beden/yaş, ör. "5-8 yaş". */
+    sizeInfo: z.string().trim().min(1).max(40).optional(),
   })
   .refine((v) => v.discountPriceKurus === undefined || v.availableUntil !== undefined, {
     message: "İndirimli fiyat için son saat belirtilmeli",
@@ -249,6 +263,13 @@ export type ListingSummary = {
   discountPriceKurus: number | null;
   discountMinutes: number;
   phase: ListingPhase;
+  /** Diyet etiketleri (DIET_TAGS). */
+  dietTags: DietTag[];
+  /** Giyimde beden/yaş bilgisi, ör. "5-8 yaş". */
+  sizeInfo: string | null;
+  /** İşletme ilanı iptal etti: kartta "İptal edildi" + alternatifler gösterilir. quantity sayılmaz. */
+  cancelled: boolean;
+  cancelReason: string | null;
 };
 
 /** İlanın o anki aşaması: indirim penceresi = availableUntil - discountMinutes → availableUntil. */
@@ -311,6 +332,16 @@ export type BusinessSummary = {
   distanceKm?: number;
   /** Şu an açık mı (İstanbul saati). Çalışma saati girilmemişse null. */
   openNow: boolean | null;
+  kind: BusinessKind;
+  /** Son 14 günde katıldı: "Yeni" rozeti. */
+  isNew: boolean;
+  status: BusinessStatus;
+  /** Bugünkü kapanış (ISO); çalışma saati yoksa ya da bugün kapalıysa null. */
+  closesAt: string | null;
+  /** "Şu an askıda" - aktif ayırmalar düşülmüş. */
+  availableNow: number;
+  /** Bu işletmede bugüne kadar ihtiyaç sahibine ulaşan toplam birim (şeffaflık satırı). */
+  everUsedUnits: number;
 };
 
 /** "42 askı bırakıldı · 37 ulaştı" */
@@ -433,9 +464,9 @@ export type ReservationItem = {
 export type ReserveResponse = { reservation: ReservationItem; pickupCode: string };
 
 
-/** Bağış bakiyesi + ilanlardaki toplam adet: "şu an askıda" sayısı. */
+/** Bağış bakiyesi + ilanlardaki toplam adet: "şu an askıda" sayısı (iptal edilen ilanlar sayılmaz). */
 export function totalAvailable(b: Pick<BusinessSummary, "balanceUnits" | "listings">): number {
-  return b.balanceUnits + b.listings.reduce((s, l) => s + l.quantity, 0);
+  return b.balanceUnits + b.listings.reduce((s, l) => s + (l.cancelled ? 0 : l.quantity), 0);
 }
 
 /** "GİYİM" gibi Türkçe büyük harf (İ/I) için; React Native textTransform bunu yanlış yapar. */
@@ -592,3 +623,121 @@ export const corporateInquirySchema = z.object({
   message: z.string().trim().min(10).max(2000),
 });
 export type CorporateInquiryInput = z.infer<typeof corporateInquirySchema>;
+
+// ---- Mobil demo zenginleştirme (docs/ozellikler/mobil-demo-spec.md) ----
+
+export const BUSINESS_KINDS = ["LOKANTA", "CORBACI", "FIRIN", "KAFE", "PIDECI", "BUFE", "GIYIM", "COCUK_GIYIM", "AYAKKABI"] as const;
+export type BusinessKind = (typeof BUSINESS_KINDS)[number];
+export const BUSINESS_KIND_LABELS: Record<BusinessKind, string> = {
+  LOKANTA: "Lokanta",
+  CORBACI: "Çorbacı",
+  FIRIN: "Fırın",
+  KAFE: "Kafe",
+  PIDECI: "Pideci",
+  BUFE: "Büfe",
+  GIYIM: "Giyim",
+  COCUK_GIYIM: "Çocuk giyim",
+  AYAKKABI: "Ayakkabı",
+};
+
+/** FULL: 3+ · LOW: 1-2 · SOLD_OUT: 0 · CLOSED: saat dışında · DISCOUNT: son saat indirimli ilan var. */
+export const BUSINESS_STATUSES = ["FULL", "LOW", "SOLD_OUT", "CLOSED", "DISCOUNT"] as const;
+export type BusinessStatus = (typeof BUSINESS_STATUSES)[number];
+export const BUSINESS_STATUS_LABELS: Record<BusinessStatus, string> = {
+  FULL: "Ücretsiz",
+  LOW: "Az kaldı",
+  SOLD_OUT: "Tükendi",
+  CLOSED: "Kapalı",
+  DISCOUNT: "Son saat",
+};
+
+/** GET /businesses sorgu parametreleri (hepsi opsiyonel). */
+export type BusinessListQuery = {
+  lat?: number;
+  lng?: number;
+  category?: Category;
+  kind?: BusinessKind;
+  diet?: DietTag;
+  status?: BusinessStatus;
+};
+
+/** Ayırma süresi (dakika): "Senin için 30 dk ayrıldı". */
+export const HOLD_MINUTES = 30;
+export const HOLD_STATUSES = ["ACTIVE", "USED", "EXPIRED", "CANCELLED"] as const;
+export type HoldStatus = (typeof HOLD_STATUSES)[number];
+
+export type Hold = {
+  id: string;
+  /** Kasada söylenecek 6 haneli kod. */
+  code: string;
+  businessId: string;
+  businessName: string;
+  district: string;
+  listingId: string | null;
+  listingTitle: string | null;
+  createdAt: string;
+  expiresAt: string;
+  status: HoldStatus;
+};
+
+export const createHoldSchema = z.object({
+  businessId: z.string().min(1),
+  listingId: z.string().min(1).optional(),
+});
+export type CreateHoldInput = z.infer<typeof createHoldSchema>;
+/** POST /holds -> 201 Hold. 409: stok yok { error, alternatives }. 429: günlük hak doldu. 409 ayrıca zaten aktif ayırma varsa. */
+export type HoldConflictResponse = { error: string; alternatives: BusinessSummary[] };
+
+/** GET /me/quota (BENEFICIARY). */
+export type QuotaResponse = {
+  dailyLimit: number;
+  usedToday: number;
+  remaining: number;
+  activeHold: Hold | null;
+};
+
+/** GET /me/impact-summary (bağışçı): ana sayfa etki satırı. */
+export type ImpactSummary = {
+  /** Bu ay (İstanbul) bağışlarından ulaşan birim sayısı. */
+  thisMonthUsed: number;
+  /** En son ulaşma zamanı (ISO), hiç yoksa null. */
+  lastUsedAt: string | null;
+  lastDistrict: string | null;
+  /** En son ulaşma gününde (aynı ilçe) ulaşan birim sayısı. */
+  lastUsedUnits: number;
+};
+
+/** POST /panel/listings/:id/cancel */
+export const cancelListingSchema = z.object({ reason: z.string().trim().max(200).optional() });
+export type CancelListingInput = z.infer<typeof cancelListingSchema>;
+
+/** Kasiyer: ayırma koduyla teslim (RedeemInput.holdCode). */
+export const HOLD_CODE_REGEX = /^\d{6}$/;
+
+// ---- Demo (yalnızca DEMO_MODE=true ve NODE_ENV!=="production"; aksi halde tüm /demo/* uçları 404) ----
+
+export const DEMO_ROLE_KEYS = ["elif", "can", "ayse", "mert", "haci", "kurumsal"] as const;
+export type DemoRoleKey = (typeof DEMO_ROLE_KEYS)[number];
+export type DemoRoleInfo = {
+  key: DemoRoleKey;
+  name: string;
+  /** Kısa açıklama, ör. "Bağışçı · 23 bağış". */
+  description: string;
+  /** Hesabın rolü; Ayşe teyze için null (kayıtsız, hesap yok). */
+  role: Role | null;
+};
+/** GET /demo/roles */
+export type DemoRolesResponse = { roles: DemoRoleInfo[] };
+export const demoLoginSchema = z.object({ role: z.enum(DEMO_ROLE_KEYS) });
+/**
+ * POST /demo/login { role } -> token + user. İstisna: "ayse" için hesap yoktur: token ve user null,
+ * beneficiaryCode (QR kart kodu) döner; mobil bu durumda oturumsuz "QR kartım" ekranını gösterir.
+ */
+export type DemoLoginResponse = {
+  token: string | null;
+  user: AuthUser | null;
+  beneficiaryCode?: string;
+};
+/** GET /demo/clock, POST /demo/clock {offsetMinutes} (0 = sıfırla). */
+export const demoClockSchema = z.object({ offsetMinutes: z.number().int().min(0).max(60 * 24 * 7) });
+export type DemoClock = { offsetMinutes: number; now: string };

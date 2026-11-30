@@ -8,8 +8,11 @@ import { copy } from '@/constants/copy';
 import { Brand } from '@/constants/theme';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
+import { DemoPanel } from '@/components/demo-panel';
 
-const ROLE_LABELS = (): Record<Role, string> => ({
+const ROLE_LABELS = (): Record<Role | 'BENEFICIARY' | 'CORPORATE', string> => ({
+  BENEFICIARY: 'İhtiyaç sahibi',
+  CORPORATE: 'Kurumsal',
   DONOR: copy.donorRole,
   BUSINESS_OWNER: 'İşletme sahibi',
   CASHIER: 'Kasiyer',
@@ -64,6 +67,7 @@ export default function Hesabim() {
       <FormScreen>
         <Text style={formStyles.text}>Oturum açık değil.</Text>
         <Button title="Giriş yap" onPress={() => router.replace('/giris')} />
+        <DemoPanel />
       </FormScreen>
     );
   }
@@ -74,7 +78,7 @@ export default function Hesabim() {
       <View style={styles.card}>
         {user.email && <Row k="E-posta" v={user.email} />}
         {user.phone && <Row k="Telefon" v={user.phone} />}
-        <Row k="Rol" v={ROLE_LABELS()[user.role]} />
+        <Row k="Rol" v={ROLE_LABELS()[user.role as keyof ReturnType<typeof ROLE_LABELS>] ?? user.role} />
         {isDonor && donationCount !== null && <Row k={copy.countRow} v={String(donationCount)} />}
       </View>
 
@@ -96,6 +100,8 @@ export default function Hesabim() {
         </View>
       )}
       {note && <Text style={formStyles.text}>{note}</Text>}
+
+      <DemoPanel />
 
       <Button
         title="Çıkış yap"

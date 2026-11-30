@@ -1,3 +1,5 @@
+import { now } from "./clock.js";
+
 /** İki koordinat arası mesafe (km). Pilot ölçeğinde PostGIS'e gerek yok. */
 export function haversineKm(lat1: number, lng1: number, lat2: number, lng2: number): number {
   const R = 6371;
@@ -9,14 +11,14 @@ export function haversineKm(lat1: number, lng1: number, lat2: number, lng2: numb
 }
 
 /** İstanbul saatine göre bugünün başlangıcı (günlük kota için). */
-export function startOfTodayIstanbul(now = new Date()): Date {
-  const ymd = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Istanbul" }).format(now);
+export function startOfTodayIstanbul(at: Date = now()): Date {
+  const ymd = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Istanbul" }).format(at);
   return new Date(`${ymd}T00:00:00+03:00`);
 }
 
 /** İstanbul saatine göre ayın başlangıcı. `month` verilirse "YYYY-MM" ayı. */
-export function startOfMonthIstanbul(now = new Date(), month?: string): Date {
-  const ym = month ?? new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Istanbul" }).format(now).slice(0, 7);
+export function startOfMonthIstanbul(at: Date = now(), month?: string): Date {
+  const ym = month ?? new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Istanbul" }).format(at).slice(0, 7);
   return new Date(`${ym}-01T00:00:00+03:00`);
 }
 

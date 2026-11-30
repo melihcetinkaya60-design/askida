@@ -43,4 +43,19 @@ export const copy = {
     'Askılarının anlık durumuyla bir gönüllülük sertifikası oluştur. Yalnızca adının kısaltması ve sayılar yer alır.',
     'Bağışlarının anlık durumuyla bir gönüllülük sertifikası oluştur. Yalnızca adının kısaltması ve sayılar yer alır.',
   ),
+  // Karşılama (ilk açılış)
+  onboardDonateTitle: pick('Askıya bırak', 'Bağış yap'),
+  onboardDonateText: pick(
+    'Yakındaki bir işletmeden bir porsiyon yemek ya da bir giyim ürünü önceden al, askıya bırak. Kasada bir ihtiyaç sahibi ücretsiz teslim alır.',
+    'Yakındaki bir işletmeye bir porsiyon yemek ya da bir giyim ürünü bağışla. Kasada bir ihtiyaç sahibi ücretsiz teslim alır.',
+  ),
+  /** Bağış akışı: hızlı tutar başlığı. */
+  quickHeading: pick('Ne askıya bırakalım?', 'Ne bağışlayalım?'),
+  /** Bağış tamam ekranı. */
+  doneTitle: pick('Askıya bırakıldı', 'Bağışın alındı'),
+  shareLine: (units: string, name: string) =>
+    pick(
+      `${name} işletmesinde ${units} askıya bıraktım. Sen de bir askı bırak: askida.app`,
+      `${name} işletmesine ${units} bağışladım. Sen de bir askı bırak: askida.app`,
+    ),
 };

@@ -1,9 +1,10 @@
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
-import { BENEFICIARY_DAILY_LIMIT, createListingSchema, locativeTr, openingHoursSchema, redeemSchema, registerBeneficiarySchema } from "@askida/shared";
+import { BENEFICIARY_DAILY_LIMIT, cancelListingSchema, createListingSchema, locativeTr, openingHoursSchema, redeemSchema, registerBeneficiarySchema } from "@askida/shared";
 import { activeListingsWhere } from "./businesses.js";
 import { prisma } from "../db.js";
 import { startOfTodayIstanbul } from "../lib/geo.js";
+import { now } from "../lib/clock.js";
 import { beneficiaryCode, hashTc } from "../lib/tc.js";
 import { HttpError, SERIALIZABLE, hhmmIstanbul, withSerializableRetry } from "../lib/tx.js";
 
@@ -48,23 +49,46 @@ export async function businessPanelRoutes(app: FastifyInstance) {
     try {
       const redemption = await withSerializableRetry(() => prisma.$transaction(
         async (tx) => {
+          const at = now();
           let donation: { id: string; donorId: string | null } | null = null;
           let beneficiaryId: string | null = null;
-          if (body.data.beneficiaryCode) {
+          let listingId: string | null = body.data.listingId ?? null;
+          let holdId: string | null = null;
+
+          if (body.data.holdCode) {
+            // Uygulamadan ayrılmış kod: ayırma tüketilir; ilan/kişi ayırmadan gelir.
+            await tx.hold.updateMany({ where: { businessId, status: "ACTIVE", expiresAt: { lte: at } }, data: { status: "EXPIRED" } });
+            const hold = await tx.hold.findFirst({
+              where: { businessId, code: body.data.holdCode, status: "ACTIVE", expiresAt: { gt: at } },
+            });
+            if (!hold) throw new HttpError(404, "Ayırma kodu bulunamadı ya da süresi doldu");
+            const usedToday = await tx.redemption.count({
+              where: { beneficiaryId: hold.beneficiaryId, createdAt: { gte: startOfTodayIstanbul(at) } },
+            });
+            if (usedToday >= BENEFICIARY_DAILY_LIMIT) throw new HttpError(429, "Bu kişinin bugünkü hakkı doldu");
+            beneficiaryId = hold.beneficiaryId;
+            listingId = hold.listingId;
+            holdId = hold.id;
+          } else if (body.data.beneficiaryCode) {
             const ben = await tx.beneficiary.findUnique({ where: { code: body.data.beneficiaryCode.toUpperCase() } });
             if (!ben) throw new HttpError(404, "Kod bulunamadı");
             const usedToday = await tx.redemption.count({
-              where: { beneficiaryId: ben.id, createdAt: { gte: startOfTodayIstanbul() } },
+              where: { beneficiaryId: ben.id, createdAt: { gte: startOfTodayIstanbul(at) } },
             });
             if (usedToday >= BENEFICIARY_DAILY_LIMIT) throw new HttpError(429, "Bu kişinin bugünkü hakkı doldu");
             beneficiaryId = ben.id;
+            // Kod okutuldu ve bu işletmede aktif ayırması varsa o da tüketilir.
+            const active = await tx.hold.findFirst({
+              where: { beneficiaryId: ben.id, businessId, status: "ACTIVE", expiresAt: { gt: at } },
+              select: { id: true },
+            });
+            holdId = active?.id ?? null;
           }
 
-          const listingId = body.data.listingId ?? null;
           if (listingId) {
             // İlandan düş: yalnızca bu işletmenin, süresi dolmamış ve adedi kalan ilanı.
             const dec = await tx.listing.updateMany({
-              where: { id: listingId, businessId, ...activeListingsWhere() },
+              where: { id: listingId, businessId, ...activeListingsWhere(at) },
               data: { quantity: { decrement: 1 } },
             });
             if (dec.count === 0) throw new HttpError(409, "Bu ürün askıda kalmadı");
@@ -96,6 +120,7 @@ export async function businessPanelRoutes(app: FastifyInstance) {
           const created = await tx.redemption.create({
             data: { businessId, cashierId, beneficiaryId, listingId, donationId: donation?.id ?? null },
           });
+          if (holdId) await tx.hold.update({ where: { id: holdId }, data: { status: "USED" } });
 
           // Bağışçıya "bağışın ulaştı" bildirimi. İhtiyaç sahibi hakkında hiçbir bilgi yazılmaz.
           if (donation?.donorId) {
@@ -149,7 +174,7 @@ export async function businessPanelRoutes(app: FastifyInstance) {
 
   app.get("/panel/listings", { preHandler: app.requireStaff }, async (req) => {
     const items = await prisma.listing.findMany({
-      where: { businessId: req.user.businessId!, ...activeListingsWhere() },
+      where: { businessId: req.user.businessId!, ...activeListingsWhere(now()) },
       orderBy: { createdAt: "desc" },
     });
     return { items };
@@ -159,12 +184,32 @@ export async function businessPanelRoutes(app: FastifyInstance) {
     const body = createListingSchema.safeParse(req.body);
     if (!body.success) return reply.code(400).send({ error: "Geçersiz ürün bilgisi", details: body.error.flatten() });
     const until = body.data.availableUntil ? new Date(body.data.availableUntil) : null;
-    if (until && until <= new Date()) return reply.code(400).send({ error: "Son saat ileri bir zaman olmalı" });
+    if (until && until <= now()) return reply.code(400).send({ error: "Son saat ileri bir zaman olmalı" });
     const listing = await prisma.listing.create({
       data: { ...body.data, availableUntil: until, businessId: req.user.businessId!, source: "SURPLUS" },
     });
     req.log.info({ listingId: listing.id, businessId: listing.businessId }, "askıya ürün eklendi");
     return reply.code(201).send(listing);
+  });
+
+  // İlanı iptal et: kartta "İptal edildi" + alternatifler görünür; açık ayırmalar iptal olur.
+  app.post<{ Params: { id: string } }>("/panel/listings/:id/cancel", { preHandler: app.requireStaff }, async (req, reply) => {
+    const body = cancelListingSchema.safeParse(req.body ?? {});
+    if (!body.success) return reply.code(400).send({ error: "Geçersiz istek" });
+    const businessId = req.user.businessId!;
+    const at = now();
+    const done = await prisma.$transaction(async (tx) => {
+      const res = await tx.listing.updateMany({
+        where: { id: req.params.id, businessId, cancelledAt: null, active: true },
+        data: { active: false, cancelledAt: at, cancelReason: body.data.reason ?? null },
+      });
+      if (res.count === 0) return false;
+      await tx.hold.updateMany({ where: { listingId: req.params.id, status: "ACTIVE" }, data: { status: "CANCELLED" } });
+      return true;
+    });
+    if (!done) return reply.code(404).send({ error: "Ürün bulunamadı ya da zaten iptal edildi" });
+    req.log.info({ listingId: req.params.id, businessId }, "ilan iptal edildi");
+    return reply.code(204).send();
   });
 
   // Askıdan kaldır (silmez; geçmiş kullanım kayıtları korunur).

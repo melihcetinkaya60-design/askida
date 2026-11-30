@@ -51,6 +51,8 @@ export const ROLE_LABELS: Record<AuthUser["role"], string> = {
   BUSINESS_OWNER: "İşletme sahibi",
   CASHIER: "Kasiyer",
   ADMIN: "Yönetici",
+  BENEFICIARY: "İhtiyaç sahibi",
+  CORPORATE: "Kurumsal",
 };
 
 export const inputCls = "w-full rounded-xl border border-ink/15 bg-white px-4 py-3 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/30";

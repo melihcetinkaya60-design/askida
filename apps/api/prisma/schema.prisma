@@ -18,6 +18,30 @@ enum Role {
   BUSINESS_OWNER
   CASHIER
   ADMIN
+  /// Uygulamalı ihtiyaç sahibi (User.beneficiaryId → Beneficiary).
+  BENEFICIARY
+  /// Kurumsal bağışçı hesabı (aylık rapor).
+  CORPORATE
+}
+
+/// İşletme türü: kart ikonu ve "Fırın" gibi çipler için.
+enum BusinessKind {
+  LOKANTA
+  CORBACI
+  FIRIN
+  KAFE
+  PIDECI
+  BUFE
+  GIYIM
+  COCUK_GIYIM
+  AYAKKABI
+}
+
+enum HoldStatus {
+  ACTIVE
+  USED
+  EXPIRED
+  CANCELLED
 }
 
 /// Askıdaki ürünün kaynağı: bağışçının ödediği ya da işletmenin kendi artanı.
@@ -45,6 +69,9 @@ model User {
   role          Role           @default(DONOR)
   businessId    String?
   business      Business?      @relation(fields: [businessId], references: [id])
+  /// Yalnızca BENEFICIARY rolünde dolu.
+  beneficiaryId String?        @unique
+  beneficiary   Beneficiary?   @relation(fields: [beneficiaryId], references: [id])
   donations     Donation[]
   redemptions   Redemption[]   @relation("CashierRedemptions")
   notifications Notification[]
@@ -74,6 +101,10 @@ model Business {
   /// Kapıdaki QR sticker'ın taşıdığı kısa kimlik.
   qrSlug              String        @unique
   active              Boolean       @default(true)
+  kind                BusinessKind  @default(LOKANTA)
+  /// "Yeni katıldı" rozeti için (son 14 gün).
+  joinedAt            DateTime      @default(now())
+  holds               Hold[]
   /// Çalışma saatleri: { mon: [["09:00","22:00"]], ... } (İstanbul saati). Boşsa bilinmiyor.
   openingHours        Json?
   staff               User[]
@@ -95,6 +126,8 @@ model Beneficiary {
   /// Kasiyere gösterilen kısa, anonim kod.
   code        String       @unique
   redemptions Redemption[]
+  holds       Hold[]
+  user        User?
   createdAt   DateTime     @default(now())
 }
 
@@ -152,6 +185,14 @@ model Listing {
   discountPriceKurus Int?
   /// İndirim penceresi: availableUntil'den kaç dakika önce başlar (30/60/90/120).
   discountMinutes    Int           @default(60)
+  /// GLUTENSIZ, VEJETARYEN, HELAL, SUTSUZ
+  dietTags           String[]      @default([])
+  /// Giyimde "5-8 yaş", "M beden".
+  sizeInfo           String?
+  /// İşletme iptal ettiyse dolu (active da false olur).
+  cancelledAt        DateTime?
+  cancelReason       String?
+  holds              Hold[]
   redemptions        Redemption[]
   reservations       Reservation[]
   createdAt          DateTime      @default(now())
@@ -279,4 +320,25 @@ model CorporateInquiry {
   createdAt             DateTime @default(now())
 
   @@index([createdAt])
+}
+
+/// İhtiyaç sahibi için "30 dk ayrıldı" kaydı. Aktif ayırmalar işletmenin "şu an askıda" sayısından düşülür.
+/// Kişi başı aynı anda 1 aktif ayırma (uygulama kuralı, serializable işlemle korunur).
+model Hold {
+  id            String      @id @default(cuid())
+  /// Kasada söylenecek 6 haneli kod; işletmenin aktif ayırmaları arasında benzersiz.
+  code          String
+  beneficiaryId String
+  beneficiary   Beneficiary @relation(fields: [beneficiaryId], references: [id], onDelete: Cascade)
+  businessId    String
+  business      Business    @relation(fields: [businessId], references: [id])
+  listingId     String?
+  listing       Listing?    @relation(fields: [listingId], references: [id])
+  expiresAt     DateTime
+  status        HoldStatus  @default(ACTIVE)
+  createdAt     DateTime    @default(now())
+
+  @@index([beneficiaryId, status])
+  @@index([businessId, status, expiresAt])
+  @@index([businessId, code])
 }

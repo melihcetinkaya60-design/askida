@@ -2,6 +2,7 @@ import { Prisma } from "@prisma/client";
 import { locativeTr, type Category } from "@askida/shared";
 import { prisma } from "../db.js";
 import { haversineKm } from "../lib/geo.js";
+import { now as clockNow } from "../lib/clock.js";
 import { SERIALIZABLE, isUniqueViolation, withSerializableRetry } from "../lib/tx.js";
 
 export const POOL_DAYS_DEFAULT = 30;
@@ -85,7 +86,7 @@ export async function runPool(opts: {
   onlyDonationIds?: string[];
 } = {}): Promise<PoolResult> {
   const dryRun = opts.dryRun ?? false;
-  const now = opts.now ?? new Date();
+  const now = opts.now ?? clockNow();
   const poolDays = opts.poolDays ?? POOL_DAYS_DEFAULT;
   const since = new Date(now.getTime() - poolDays * DAY_MS);
 

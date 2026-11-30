@@ -294,6 +294,7 @@ export async function authRoutes(app: FastifyInstance) {
             name: business.name,
             taxNumber: business.taxNumber,
             category: business.category,
+            kind: business.category === "CLOTHING" ? "GIYIM" : "LOKANTA",
             district: business.district,
             address: business.address,
             lat: business.lat,

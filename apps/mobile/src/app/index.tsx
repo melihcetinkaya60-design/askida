@@ -1,44 +1,39 @@
-import { useCallback, useRef, useState } from 'react';
-import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
-import MapView, { Callout, Marker } from 'react-native-maps';
-import { Link, router, useFocusEffect } from 'expo-router';
+import { useCallback, useMemo, useRef, useState } from 'react';
+import { ActivityIndicator, FlatList, Linking, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Link, router, useFocusEffect, type Href } from 'expo-router';
 import * as Location from 'expo-location';
-import {
-  CATEGORY_LABELS,
-  businessNowLine,
-  formatTRY,
-  statsLine,
-  totalAvailable,
-  untilLabel,
-  upperTr,
-  type BusinessSummary,
-  type Category,
-  type NotificationsResponse,
-} from '@askida/shared';
+import { locativeTr, type NotificationsResponse } from '@askida/shared';
 
+import { BusinessCard } from '@/components/business-card';
+import { BusinessMap } from '@/components/business-map';
+import { FilterChip, StateView } from '@/components/ui';
 import { Brand } from '@/constants/theme';
-import { api, listBusinesses } from '@/lib/api';
+import { api, errorMessage, getImpactSummary, getQuota, isNetworkError, listBusinesses } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
+import { businessDietTags, dietLabel, isOpenNow, kindOf } from '@/lib/business-ui';
+import { useOnboardingGate } from '@/lib/onboarding';
+import { serverNow, syncServerClock } from '@/lib/server-time';
+import {
+  DIET_TAGS,
+  isBeneficiary,
+  type BusinessX,
+  type DietTag,
+  type ImpactSummary,
+  type Quota,
+} from '@/lib/types-demo';
 
 type Coords = { lat: number; lng: number };
-type Filter = Category | 'ALL';
-type View_ = 'list' | 'map';
+type Filter = 'ALL' | 'FOOD' | 'FIRIN' | 'CLOTHING';
+type ViewMode = 'list' | 'map';
 
 const FILTERS: { key: Filter; label: string }[] = [
   { key: 'ALL', label: 'Tümü' },
   { key: 'FOOD', label: 'Yemek' },
+  { key: 'FIRIN', label: 'Fırın' },
   { key: 'CLOTHING', label: 'Giyim' },
 ];
 
-function formatDistance(km: number): string {
-  if (km < 1) return `${Math.round(km * 1000)} m`;
-  return `${km.toFixed(1).replace('.', ',')} km`;
-}
-
-const hasDiscount = (b: BusinessSummary) => b.listings.some((l) => l.phase === 'DISCOUNT');
-
 const LOCATION_TIMEOUT_MS = 5000;
-
 type LocationResult = { coords: Coords | null; reason: 'denied' | 'unavailable' | null };
 
 /** Konum alır; alamazsa nedenini söyler (liste mesafesiz gösterilir). Asla sonsuza kadar beklemez. */
@@ -60,22 +55,61 @@ async function getCoords(): Promise<LocationResult> {
   }
 }
 
+const istDay = (ms: number) => new Date(ms).toLocaleDateString('en-CA', { timeZone: 'Europe/Istanbul' });
+
+/** "Son askın bugün Fatih'te ulaştı · bu ay 14 kişiye" */
+function impactLine(i: ImpactSummary): string {
+  const month = i.thisMonthUsed;
+  if (i.lastUsedAt && i.lastDistrict) {
+    const t = new Date(i.lastUsedAt).getTime();
+    const day =
+      istDay(t) === istDay(serverNow())
+        ? 'bugün'
+        : istDay(t) === istDay(serverNow() - 86_400_000)
+          ? 'dün'
+          : new Date(t).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', timeZone: 'Europe/Istanbul' });
+    return `Bıraktığın ${i.lastUsedUnits} askı ${day} ${locativeTr(i.lastDistrict)} ulaştı${month > 0 ? ` · bu ay ${month} kişi` : ''}`;
+  }
+  return month > 0 ? `Bu ay askıların ${month} kişiye ulaştı` : 'Henüz ulaşan askın yok; ilk askını bırakmaya ne dersin?';
+}
+
+function matches(b: BusinessX, f: Filter, diet: DietTag | null, openOnly: boolean): boolean {
+  if (f === 'FOOD' && b.category !== 'FOOD') return false;
+  if (f === 'FIRIN' && kindOf(b) !== 'FIRIN') return false;
+  if (f === 'CLOTHING' && b.category !== 'CLOTHING') return false;
+  if (diet && !businessDietTags(b).includes(diet)) return false;
+  if (openOnly && !isOpenNow(b)) return false;
+  return true;
+}
+
 export default function Home() {
   const { user, token } = useAuth();
+  const ready = useOnboardingGate();
   const [unread, setUnread] = useState(0);
-  const [items, setItems] = useState<BusinessSummary[] | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [items, setItems] = useState<BusinessX[] | null>(null);
+  const [error, setError] = useState<{ text: string; offline: boolean } | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [filter, setFilter] = useState<Filter>('ALL');
+  const [diet, setDiet] = useState<DietTag | null>(null);
+  const [openOnly, setOpenOnly] = useState(false);
   const [userCoords, setUserCoords] = useState<Coords | null>(null);
-  const [view, setView] = useState<View_>('list');
-  const [locNote, setLocNote] = useState<string | null>(null);
+  const [view, setView] = useState<ViewMode>('list');
+  const [locReason, setLocReason] = useState<'denied' | 'unavailable' | null>(null);
+  const [quota, setQuota] = useState<Quota | null>(null);
+  const [impact, setImpact] = useState<ImpactSummary | null>(null);
   const triedRef = useRef(false);
   const coordsRef = useRef<Coords | null>(null);
 
-  const fetchList = useCallback(async (f: Filter, refreshLocation: boolean) => {
+  const beneficiary = isBeneficiary(user);
+
+  const fetchList = useCallback(async (f: Filter, d: DietTag | null, refreshLocation: boolean) => {
     const load = async (coords: Coords | null) => {
-      const list = await listBusinesses({ category: f === 'ALL' ? undefined : f, ...coords });
+      const list = await listBusinesses({
+        category: f === 'FOOD' ? 'FOOD' : f === 'CLOTHING' ? 'CLOTHING' : undefined,
+        kind: f === 'FIRIN' ? 'FIRIN' : undefined,
+        diet: d ?? undefined,
+        ...coords,
+      });
       setItems(list);
       setError(null);
     };
@@ -87,28 +121,29 @@ export default function Home() {
         const { coords: c, reason } = await getCoords();
         coordsRef.current = c;
         setUserCoords(c);
-        setLocNote(
-          reason === 'denied'
-            ? 'Konum izni verilmedi; mesafe gösterilemiyor.'
-            : reason === 'unavailable'
-              ? 'Konum alınamadı; mesafe gösterilemiyor.'
-              : null,
-        );
+        setLocReason(reason);
         if (c) await load(c);
       }
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Bağlantı hatası');
+      setError({ text: errorMessage(e, 'Bağlantı hatası'), offline: isNetworkError(e) });
     }
   }, []);
 
   // Ekran her odaklandığında listeyi yenile.
   useFocusEffect(
     useCallback(() => {
-      void fetchList(filter, false);
-    }, [fetchList, filter]),
+      void fetchList(filter, diet, false);
+    }, [fetchList, filter, diet]),
   );
 
-  // Okunmamış bildirim sayısı (yalnızca girişliyken).
+  // Demo saati açıksa geri sayımlar sunucuyla uyumlu olsun.
+  useFocusEffect(
+    useCallback(() => {
+      syncServerClock();
+    }, []),
+  );
+
+  // Girişliyken: okunmamış bildirim, etki satırı, kalan hak.
   useFocusEffect(
     useCallback(() => {
       if (!token) return;
@@ -116,97 +151,157 @@ export default function Home() {
       api<NotificationsResponse>('/me/notifications', {}, token)
         .then((r) => alive && setUnread(r.unread))
         .catch(() => {});
+      if (beneficiary) {
+        getQuota(token)
+          .then((q) => alive && setQuota(q))
+          .catch(() => {});
+      } else {
+        getImpactSummary(token)
+          .then((i) => alive && setImpact(i))
+          .catch(() => {});
+      }
       return () => {
         alive = false;
       };
-    }, [token]),
+    }, [token, beneficiary]),
   );
 
   const onRefresh = () => {
     setRefreshing(true);
-    fetchList(filter, true).finally(() => setRefreshing(false));
+    fetchList(filter, diet, true).finally(() => setRefreshing(false));
   };
 
-  if (!items && !error) return <ActivityIndicator style={{ marginTop: 48 }} color={Brand.primary} />;
+  const visible = useMemo(() => (items ?? []).filter((b) => matches(b, filter, diet, openOnly)), [items, filter, diet, openOnly]);
+  const filtersActive = filter !== 'ALL' || diet !== null || openOnly;
+  const clearFilters = () => {
+    setFilter('ALL');
+    setDiet(null);
+    setOpenOnly(false);
+  };
 
-  const header = (
-        <View style={styles.hero}>
-          <Text style={styles.heroTitle}>Yakınımda</Text>
-          <Text style={styles.heroText}>Yakındaki bir işletmeye askıda yemek ya da giyim bırak.</Text>
-          <View style={styles.row}>
-            <Link href="/explore" style={styles.link}>Nasıl çalışır? →</Link>
-            <View style={{ flexDirection: 'row', gap: 8 }}>
-              <Pressable
-                style={[styles.scan, { backgroundColor: Brand.primary }]}
-                accessibilityRole="button"
-                accessibilityLabel={user ? 'Hesabım' : 'Giriş yap'}
-                onPress={() => router.push(user ? '/hesabim' : '/giris')}
-              >
-                <Text style={styles.scanText}>{user ? user.name.trim().split(/\s+/)[0] : 'Giriş yap'}</Text>
-                {user && token && unread > 0 && (
-                  <View style={styles.dot}>
-                    <Text style={styles.dotText}>{unread > 9 ? '9+' : unread}</Text>
-                  </View>
-                )}
-              </Pressable>
-              <Pressable style={styles.scan} onPress={() => router.push('/tara')}>
-                <Text style={styles.scanText}>QR okut</Text>
-              </Pressable>
-            </View>
-          </View>
-          <View style={styles.chips}>
-            {FILTERS.map((f) => (
-              <Pressable
-                key={f.key}
-                onPress={() => setFilter(f.key)}
-                style={[styles.chip, filter === f.key && styles.chipOn]}
-              >
-                <Text style={[styles.chipText, filter === f.key && { color: '#fff' }]}>{f.label}</Text>
-              </Pressable>
-            ))}
-          </View>
-          <View style={styles.seg}>
-            {(['list', 'map'] as const).map((v) => (
-              <Pressable key={v} onPress={() => setView(v)} style={[styles.segItem, view === v && styles.segOn]}>
-                <Text style={[styles.chipText, view === v && { color: '#fff' }]}>{v === 'list' ? 'Liste' : 'Harita'}</Text>
-              </Pressable>
-            ))}
-          </View>
-          {locNote && <Text style={styles.note}>{locNote}</Text>}
-          {error && <Text style={styles.error}>API’ye ulaşılamadı: {error}</Text>}
+  if (!ready || (!items && !error)) return <ActivityIndicator style={{ marginTop: 48 }} color={Brand.primary} />;
+
+  const firstName = user ? user.name.trim().split(/\s+/)[0] : null;
+
+  const hero = (
+    <View style={styles.hero}>
+      <Text style={styles.heroTitle}>{firstName ? `Merhaba ${firstName}` : 'Yakınımda'}</Text>
+      {user && impact && !beneficiary ? (
+        <Text style={styles.impact} accessibilityLabel={impactLine(impact)}>
+          {impactLine(impact)}
+        </Text>
+      ) : (
+        <Text style={styles.heroText}>Yakındaki bir işletmeye askıda yemek ya da giyim bırak.</Text>
+      )}
+      <View style={styles.row}>
+        <Link href="/explore" style={styles.link}>
+          Nasıl çalışır? →
+        </Link>
+        <View style={{ flexDirection: 'row', gap: 8 }}>
+          <Pressable
+            style={[styles.scan, { backgroundColor: Brand.primary }]}
+            accessibilityRole="button"
+            accessibilityLabel={user ? 'Hesabım' : 'Giriş yap'}
+            onPress={() => router.push(user ? '/hesabim' : '/giris')}
+          >
+            <Text style={styles.scanText}>{user ? 'Hesabım' : 'Giriş yap'}</Text>
+            {user && token && unread > 0 && (
+              <View style={styles.dot}>
+                <Text style={styles.dotText}>{unread > 9 ? '9+' : unread}</Text>
+              </View>
+            )}
+          </Pressable>
+          <Pressable style={styles.scan} accessibilityRole="button" accessibilityLabel="QR okut" onPress={() => router.push('/tara')}>
+            <Text style={styles.scanText}>QR okut</Text>
+          </Pressable>
         </View>
+      </View>
+
+      {beneficiary && quota && (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`Kalan hakkın ${quota.remaining} / ${quota.dailyLimit}`}
+          disabled={!quota.activeHold && quota.remaining > 0}
+          onPress={() => router.push((quota.activeHold ? '/ayirma' : '/kota-doldu') as Href)}
+          style={styles.quota}
+        >
+          <Text style={styles.quotaMain}>
+            Kalan hakkın: {quota.remaining}/{quota.dailyLimit}
+          </Text>
+          <Text style={styles.quotaSub}>
+            {quota.activeHold
+              ? `Aktif ayırman var · kod ${quota.activeHold.code} →`
+              : quota.remaining > 0
+                ? 'Bir işletme seç ve "Bu işletmede ayır"a dokun.'
+                : 'Bugünkü hakkın doldu · ayrıntı →'}
+          </Text>
+        </Pressable>
+      )}
+
+      {locReason && (
+        <View style={styles.locBox}>
+          <Text style={styles.note}>
+            {locReason === 'denied'
+              ? 'Konum izni verilmedi; mesafeleri gösteremiyoruz. İznini ayarlardan açabilirsin.'
+              : 'Konum alınamadı; mesafeleri gösteremiyoruz.'}
+          </Text>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={locReason === 'denied' ? 'Ayarları aç' : 'Konumu yeniden dene'}
+            onPress={() => (locReason === 'denied' ? Linking.openSettings() : onRefresh())}
+            style={styles.locBtn}
+          >
+            <Text style={styles.locBtnText}>{locReason === 'denied' ? 'Ayarları aç' : 'Yeniden dene'}</Text>
+          </Pressable>
+        </View>
+      )}
+    </View>
   );
 
+  const controls = (
+    <View style={{ gap: 8 }}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipRow}>
+        {FILTERS.map((f) => (
+          <FilterChip key={f.key} label={f.label} on={filter === f.key} onPress={() => setFilter(f.key)} />
+        ))}
+        <FilterChip label="Şu an açık" on={openOnly} onPress={() => setOpenOnly((v) => !v)} />
+      </ScrollView>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipRow}>
+        {DIET_TAGS.map((d) => (
+          <FilterChip key={d} label={dietLabel(d)} on={diet === d} onPress={() => setDiet(diet === d ? null : d)} />
+        ))}
+      </ScrollView>
+      <View style={styles.seg}>
+        {(['list', 'map'] as const).map((v) => (
+          <Pressable
+            key={v}
+            accessibilityRole="tab"
+            accessibilityLabel={v === 'list' ? 'Liste görünümü' : 'Harita görünümü'}
+            accessibilityState={{ selected: view === v }}
+            onPress={() => setView(v)}
+            style={[styles.segItem, view === v && styles.segOn]}
+          >
+            <Text style={[styles.chipText, view === v && { color: '#fff' }]}>{v === 'list' ? 'Liste' : 'Harita'}</Text>
+          </Pressable>
+        ))}
+      </View>
+    </View>
+  );
+
+  const stateView = error ? (
+    <StateView
+      icon={error.offline ? '📡' : '⚠️'}
+      title={error.offline ? 'İnternet bağlantısı yok' : 'Liste yüklenemedi'}
+      text={error.offline ? 'Bağlantını kontrol edip yeniden dene.' : error.text}
+      action={{ label: 'Yeniden dene', onPress: onRefresh }}
+    />
+  ) : null;
+
   if (view === 'map') {
-    const c = userCoords;
     return (
       <View style={{ flex: 1 }}>
-        <View style={{ paddingHorizontal: 16 }}>{header}</View>
-        <MapView
-          style={{ flex: 1 }}
-          initialRegion={{
-            latitude: c?.lat ?? 41.02,
-            longitude: c?.lng ?? 28.96,
-            latitudeDelta: 0.05,
-            longitudeDelta: 0.05,
-          }}
-        >
-          {(items ?? []).map((b) => (
-            <Marker
-              key={b.id}
-              coordinate={{ latitude: b.lat, longitude: b.lng }}
-              pinColor={b.category === 'FOOD' ? Brand.primary : Brand.leaf}
-            >
-              <Callout onPress={() => router.push(`/nokta/${b.id}`)}>
-                <View style={{ padding: 4 }}>
-                  <Text style={styles.name}>{b.name}</Text>
-                  <Text style={styles.meta}>{totalAvailable(b)} askıda · Detay →</Text>
-                  {hasDiscount(b) && <Text style={[styles.meta, { color: '#c2410c' }]}>Son saat indirimli</Text>}
-                </View>
-              </Callout>
-            </Marker>
-          ))}
-        </MapView>
+        <View style={styles.mapTop}>{controls}</View>
+        {stateView ?? <BusinessMap items={visible} center={userCoords} />}
       </View>
     );
   }
@@ -214,72 +309,63 @@ export default function Home() {
   return (
     <FlatList
       contentContainerStyle={styles.list}
-      data={items ?? []}
+      data={error ? [] : visible}
       keyExtractor={(b) => b.id}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
-      ListEmptyComponent={!error ? <Text style={styles.empty}>Bu kategoride henüz askıda bir şey yok.</Text> : undefined}
-      ListHeaderComponent={header}
-      renderItem={({ item: b }) => (
-        <Pressable style={styles.card} onPress={() => router.push(`/nokta/${b.id}`)}>
-          <View style={{ flex: 1 }}>
-            <Text style={styles.category}>{upperTr(CATEGORY_LABELS[b.category])}</Text>
-            <Text style={styles.name}>{b.name}</Text>
-            {hasDiscount(b) && (
-              <View style={styles.discountBadge}>
-                <Text style={styles.discountText}>Son saat indirimli</Text>
-              </View>
-            )}
-            <Text style={styles.meta}>
-              {b.district} · {formatTRY(b.unitPriceKurus)}
-              {b.distanceKm !== undefined ? ` · 📍 ${formatDistance(b.distanceKm)}` : ''}
-            </Text>
-            {b.listings.slice(0, 2).map((l) => (
-              <Text key={l.id} style={styles.listing}>
-                • {l.title} ×{l.quantity}
-                {l.availableUntil ? ` · ${untilLabel(l.availableUntil)}` : ''}
-              </Text>
-            ))}
-          </View>
-          <View style={{ alignItems: 'center' }}>
-            <Text style={styles.balance}>{totalAvailable(b)}</Text>
-            <Text style={styles.meta}>askıda</Text>
-            <Text style={styles.statsMini}>{statsLine(b.stats)}</Text>
-            <Text style={styles.statsMini}>{businessNowLine(b.stats)}</Text>
-          </View>
-        </Pressable>
-      )}
+      ListHeaderComponent={
+        <View>
+          {hero}
+          {controls}
+        </View>
+      }
+      ListEmptyComponent={
+        stateView ??
+        (filtersActive ? (
+          <StateView
+            icon="🔍"
+            title="Bu filtreyle askı yok"
+            text="Filtreleri kaldırınca yakındaki diğer noktalar görünür."
+            action={{ label: 'Filtreleri temizle', onPress: clearFilters }}
+          />
+        ) : (
+          <StateView
+            icon="🧺"
+            title="Yakında şu an askı yok"
+            text="Askılar gün içinde değişir. Biraz sonra yeniden bak ya da sen ilk askıyı bırak."
+            action={{ label: 'Yenile', onPress: onRefresh }}
+            secondary={{ label: 'Nasıl çalışır?', onPress: () => router.push('/explore') }}
+          />
+        ))
+      }
+      renderItem={({ item: b }) => <BusinessCard b={b} />}
+      ItemSeparatorComponent={() => <View style={{ height: 10 }} />}
     />
   );
 }
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 4 },
-  scan: { backgroundColor: Brand.ink, paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999 },
-  dot: { position: 'absolute', top: -6, right: -6, minWidth: 18, height: 18, borderRadius: 9, backgroundColor: '#c92a2a', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4, borderWidth: 1.5, borderColor: '#fff' },
+  scan: { backgroundColor: Brand.ink, minHeight: 44, paddingHorizontal: 16, justifyContent: 'center', borderRadius: 999 },
+  dot: { position: 'absolute', top: -4, right: -4, minWidth: 18, height: 18, borderRadius: 9, backgroundColor: '#c92a2a', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4, borderWidth: 1.5, borderColor: '#fff' },
   dotText: { color: '#fff', fontSize: 10, fontWeight: '800' },
-  discountBadge: { alignSelf: 'flex-start', backgroundColor: '#ffedd5', borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2, marginTop: 4 },
-  discountText: { color: '#c2410c', fontSize: 11, fontWeight: '700' },
-  statsMini: { fontSize: 11, textAlign: 'center', color: Brand.muted, marginTop: 2 },
   scanText: { color: '#fff', fontWeight: '700', fontSize: 13 },
-  seg: { flexDirection: 'row', alignSelf: 'flex-start', borderWidth: 1, borderColor: '#ddd', borderRadius: 999, overflow: 'hidden', marginTop: 8 },
-  segItem: { paddingHorizontal: 18, paddingVertical: 7, backgroundColor: '#fff' },
+  seg: { flexDirection: 'row', alignSelf: 'flex-start', borderWidth: 1, borderColor: '#ddd', borderRadius: 999, overflow: 'hidden' },
+  segItem: { minHeight: 44, paddingHorizontal: 22, justifyContent: 'center', backgroundColor: '#fff' },
   segOn: { backgroundColor: Brand.ink },
-  list: { padding: 16, gap: 12 },
-  hero: { paddingVertical: 12, gap: 6 },
-  heroTitle: { fontSize: 24, fontWeight: '700', color: Brand.ink },
+  list: { padding: 16 },
+  mapTop: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 8 },
+  hero: { paddingVertical: 8, gap: 6 },
+  heroTitle: { fontSize: 26, fontWeight: '800', color: Brand.ink },
   heroText: { fontSize: 15, color: Brand.muted },
-  link: { color: Brand.primary, fontWeight: '600', marginTop: 4 },
-  chips: { flexDirection: 'row', gap: 8, marginTop: 8 },
-  chip: { paddingHorizontal: 16, paddingVertical: 8, borderRadius: 999, borderWidth: 1, borderColor: '#ddd', backgroundColor: '#fff' },
-  chipOn: { backgroundColor: Brand.primary, borderColor: Brand.primary },
+  impact: { fontSize: 15, color: Brand.leaf, fontWeight: '600' },
+  link: { color: Brand.primary, fontWeight: '600', paddingVertical: 12 },
+  chipRow: { gap: 8, paddingRight: 8 },
   chipText: { fontSize: 14, fontWeight: '600', color: Brand.ink },
-  note: { fontSize: 12, color: Brand.muted, marginTop: 4 },
-  empty: { textAlign: 'center', color: Brand.muted, marginTop: 24 },
-  error: { color: '#c92a2a', marginTop: 8 },
-  card: { flexDirection: 'row', backgroundColor: '#fff', borderRadius: 16, padding: 16, borderWidth: 1, borderColor: '#eee' },
-  category: { fontSize: 11, fontWeight: '700', color: Brand.primary },
-  name: { fontSize: 16, fontWeight: '600', marginTop: 2, color: Brand.ink },
-  meta: { fontSize: 13, color: Brand.muted, marginTop: 2 },
-  listing: { fontSize: 13, color: Brand.ink, marginTop: 2 },
-  balance: { fontSize: 26, fontWeight: '700', color: Brand.leaf },
+  note: { fontSize: 13, color: Brand.muted, flex: 1 },
+  locBox: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#FFF7ED', borderRadius: 12, padding: 10, marginBottom: 6 },
+  locBtn: { minHeight: 44, paddingHorizontal: 14, justifyContent: 'center', borderRadius: 999, backgroundColor: Brand.primary },
+  locBtnText: { color: '#fff', fontWeight: '700', fontSize: 13 },
+  quota: { backgroundColor: '#fff', borderRadius: 16, borderWidth: 2, borderColor: Brand.leaf, padding: 16, marginVertical: 6, gap: 2 },
+  quotaMain: { fontSize: 20, fontWeight: '800', color: Brand.ink },
+  quotaSub: { fontSize: 14, color: Brand.muted },
 });

@@ -4,6 +4,7 @@ import { router } from 'expo-router';
 import { FormScreen, formStyles } from '@/components/form';
 import { copy } from '@/constants/copy';
 import { Brand } from '@/constants/theme';
+import { DemoPanel } from '@/components/demo-panel';
 
 export default function GirisSecim() {
   return (
@@ -30,6 +31,7 @@ export default function GirisSecim() {
         <Text style={styles.cardTitle}>İşletmeyim</Text>
         <Text style={styles.cardText}>İşletme hesabınla giriş yap veya başvur.</Text>
       </Pressable>
+      <DemoPanel />
     </FormScreen>
   );
 }

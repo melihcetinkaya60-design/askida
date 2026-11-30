@@ -1,6 +1,9 @@
 import Fastify, { type FastifyError } from "fastify";
 import cors from "@fastify/cors";
-import { env } from "./env.js";
+import { env, demoEnabled } from "./env.js";
+import { enableDemoClock } from "./lib/clock.js";
+import { holdRoutes } from "./routes/holds.js";
+import { demoRoutes } from "./routes/demo.js";
 import { prisma } from "./db.js";
 import { authPlugin } from "./auth.js";
 import { authRoutes } from "./routes/auth.js";
@@ -11,6 +14,8 @@ import { trackingRoutes } from "./routes/tracking.js";
 import { publicRoutes } from "./routes/public.js";
 import { corporateRoutes } from "./routes/corporate.js";
 import { reservationRoutes } from "./routes/reservations.js";
+
+enableDemoClock(demoEnabled);
 
 const app = Fastify({
   logger: {
@@ -49,6 +54,8 @@ await app.register(trackingRoutes);
 await app.register(reservationRoutes);
 await app.register(publicRoutes);
 await app.register(corporateRoutes);
+await app.register(holdRoutes);
+await app.register(demoRoutes);
 
 // Beklenmeyen hatalarda iç detay istemciye sızmaz; log'a tam yığın yazılır.
 app.setErrorHandler<FastifyError>((err, req, reply) => {

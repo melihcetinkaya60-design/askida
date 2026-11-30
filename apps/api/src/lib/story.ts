@@ -1,3 +1,4 @@
+import { now as clockNow } from "./clock.js";
 import { locativeTr, upperTr, type Category } from "@askida/shared";
 
 const ist = (d: Date) => {
@@ -25,7 +26,7 @@ export function istanbulDay(d: Date): string {
  * Kesin saati gün dilimine yuvarlar: 05–12 sabah, 12–17 öğleden sonra, 17–22 akşam, 22–05 gece.
  * Aynı gün: "bu sabah", "bugün öğleden sonra", "bu akşam", "bu gece"; dün: "dün ..."; daha eski: "{n} gün önce".
  */
-export function dayPartLabel(at: Date, now: Date = new Date()): string {
+export function dayPartLabel(at: Date, now: Date = clockNow()): string {
   const diff = dayNumber(now) - dayNumber(at);
   if (diff >= 2) return `${diff} gün önce`;
   const h = ist(at).h;
