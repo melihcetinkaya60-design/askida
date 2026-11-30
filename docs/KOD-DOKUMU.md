@@ -3,7 +3,70 @@
 Her commit'te hangi dosyaların değiştiği. En yeni üstte. Bu dosya `scripts/kod-dokumu.sh` ile otomatik üretilir; elle düzenlemeyin.
 Özet açıklamalar için [GUNCELLEMELER.md](GUNCELLEMELER.md).
 
-Toplam commit: 32 · Son güncelleme: 30.11.2026 12:15
+Toplam commit: 34 · Son güncelleme: 30.11.2026 12:27
+
+## 30.11.2026 12:27 · `69d24ce` · Mobil P2/P3: animasyonlu giriş, erişilebilirlik, bildirim ayarları, rozetler ve hedefler, aylık özet, işletme modu ve fotoğraflı ürün sihirbazı
+
+| Dosya | + | − |
+|---|---:|---:|
+| `.gitignore` | 3 | 0 |
+| `apps/api/package.json` | 4 | 2 |
+| `apps/api/prisma/migrations/20261201100000_mobile_p2/migration.sql` | 48 | 0 |
+| `apps/api/prisma/schema.prisma` | 31 | 0 |
+| `apps/api/src/jobs/pool.ts` | 3 | 2 |
+| `apps/api/src/jobs/seed-demo.ts` | 49 | 1 |
+| `apps/api/src/lib/badges.test.ts` | 45 | 0 |
+| `apps/api/src/lib/badges.ts` | 122 | 0 |
+| `apps/api/src/lib/notify.test.ts` | 88 | 0 |
+| `apps/api/src/lib/notify.ts` | 119 | 0 |
+| `apps/api/src/lib/response-score.test.ts` | 11 | 0 |
+| `apps/api/src/lib/response-score.ts` | 37 | 0 |
+| `apps/api/src/lib/upload-store.ts` | 19 | 0 |
+| `apps/api/src/lib/upload.test.ts` | 30 | 0 |
+| `apps/api/src/lib/upload.ts` | 17 | 0 |
+| `apps/api/src/routes/business-panel.ts` | 55 | 11 |
+| `apps/api/src/routes/businesses.ts` | 6 | 1 |
+| `apps/api/src/routes/donations.ts` | 2 | 0 |
+| `apps/api/src/routes/engagement.ts` | 60 | 0 |
+| `apps/api/src/routes/tracking.ts` | 56 | 29 |
+| `apps/api/src/routes/uploads.ts` | 66 | 0 |
+| `apps/api/src/server.ts` | 4 | 0 |
+| `apps/mobile/app.json` | 8 | 1 |
+| `apps/mobile/package.json` | 3 | 0 |
+| `apps/mobile/src/app/_layout.tsx` | 6 | 0 |
+| `apps/mobile/src/app/bagislarim.tsx` | 7 | 1 |
+| `apps/mobile/src/app/bildirim-ayarlari.tsx` | 183 | 0 |
+| `apps/mobile/src/app/giris/index.tsx` | 48 | 29 |
+| `apps/mobile/src/app/gorunum.tsx` | 48 | 0 |
+| `apps/mobile/src/app/hesabim.tsx` | 21 | 4 |
+| `apps/mobile/src/app/index.tsx` | 33 | 6 |
+| `apps/mobile/src/app/isletme/dus.tsx` | 131 | 0 |
+| `apps/mobile/src/app/isletme/gun-sonu.tsx` | 82 | 0 |
+| `apps/mobile/src/app/isletme/index.tsx` | 199 | 0 |
+| `apps/mobile/src/app/isletme/urun-ekle.tsx` | 275 | 0 |
+| `apps/mobile/src/app/karsilama.tsx` | 120 | 30 |
+| `apps/mobile/src/app/rozetlerim.tsx` | 112 | 0 |
+| `apps/mobile/src/components/business-card.tsx` | 2 | 1 |
+| `apps/mobile/src/components/form.tsx` | 1 | 1 |
+| `apps/mobile/src/components/goal-progress.tsx` | 75 | 0 |
+| `apps/mobile/src/components/isletme/parts.tsx` | 132 | 0 |
+| `apps/mobile/src/components/monthly-summary.tsx` | 110 | 0 |
+| `apps/mobile/src/components/motion.tsx` | 109 | 0 |
+| `apps/mobile/src/components/onboarding-art.tsx` | 88 | 0 |
+| `apps/mobile/src/components/themed-text.tsx` | 25 | 0 |
+| `apps/mobile/src/components/ui.tsx` | 14 | 4 |
+| `apps/mobile/src/lib/a11y.tsx` | 75 | 0 |
+| `apps/mobile/src/lib/haptics.ts` | 10 | 0 |
+| `docs/GUNCELLEMELER.md` | 11 | 0 |
+| `docs/ozellikler/mobil-p2-p3-spec.md` | 30 | 0 |
+| `packages/shared/src/index.ts` | 84 | 1 |
+| `pnpm-lock.yaml` | (bağımlılık kilidi) | |
+
+## 30.11.2026 12:15 · `80acd2f` · Kod dökümü güncellendi
+
+| Dosya | + | − |
+|---|---:|---:|
+| `docs/KOD-DOKUMU.md` | 67 | 1 |
 
 ## 30.11.2026 12:15 · `71c8519` · Mobil demo: zengin demo verisi, rol değiştirici ve demo saati, ihtiyaç sahibi ayırma akışı, yeni ana sayfa, harita ve işletme detayı
 
