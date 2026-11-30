@@ -3,7 +3,19 @@
 Her commit'te hangi dosyaların değiştiği. En yeni üstte. Bu dosya `scripts/kod-dokumu.sh` ile otomatik üretilir; elle düzenlemeyin.
 Özet açıklamalar için [GUNCELLEMELER.md](GUNCELLEMELER.md).
 
-Toplam commit: 26 · Son güncelleme: 30.11.2026 11:30
+Toplam commit: 28 · Son güncelleme: 30.11.2026 11:47
+
+## 30.11.2026 11:47 · `6096ef1` · Güncelleme günlüğü: Expo Go iPhone pilotu
+
+| Dosya | + | − |
+|---|---:|---:|
+| `docs/GUNCELLEMELER.md` | 4 | 0 |
+
+## 30.11.2026 11:30 · `1fdb3a1` · Kod dökümü güncellendi
+
+| Dosya | + | − |
+|---|---:|---:|
+| `docs/KOD-DOKUMU.md` | 37 | 25 |
 
 ## 30.11.2026 11:30 · `b815133` · Güncelleme günlüğü: depo herkese açık
 
