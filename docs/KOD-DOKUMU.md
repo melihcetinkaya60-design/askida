@@ -3,7 +3,73 @@
 Her commit'te hangi dosyaların değiştiği. En yeni üstte. Bu dosya `scripts/kod-dokumu.sh` ile otomatik üretilir; elle düzenlemeyin.
 Özet açıklamalar için [GUNCELLEMELER.md](GUNCELLEMELER.md).
 
-Toplam commit: 30 · Son güncelleme: 30.11.2026 11:57
+Toplam commit: 32 · Son güncelleme: 30.11.2026 12:15
+
+## 30.11.2026 12:15 · `71c8519` · Mobil demo: zengin demo verisi, rol değiştirici ve demo saati, ihtiyaç sahibi ayırma akışı, yeni ana sayfa, harita ve işletme detayı
+
+| Dosya | + | − |
+|---|---:|---:|
+| `apps/api/.env.example` | 1 | 0 |
+| `apps/api/package.json` | 1 | 0 |
+| `apps/api/prisma/migrations/20261130100000_mobile_demo/migration.sql` | 71 | 0 |
+| `apps/api/prisma/schema.prisma` | 62 | 0 |
+| `apps/api/src/auth.ts` | 21 | 1 |
+| `apps/api/src/env.ts` | 5 | 0 |
+| `apps/api/src/jobs/pool.ts` | 2 | 1 |
+| `apps/api/src/jobs/seed-demo.ts` | 500 | 0 |
+| `apps/api/src/lib/business-status.test.ts` | 31 | 0 |
+| `apps/api/src/lib/business-status.ts` | 20 | 0 |
+| `apps/api/src/lib/clock.ts` | 32 | 0 |
+| `apps/api/src/lib/demo-accounts.ts` | 16 | 0 |
+| `apps/api/src/lib/demo-guard.test.ts` | 28 | 0 |
+| `apps/api/src/lib/demo-guard.ts` | 4 | 0 |
+| `apps/api/src/lib/geo.ts` | 6 | 4 |
+| `apps/api/src/lib/holds.test.ts` | 34 | 0 |
+| `apps/api/src/lib/holds.ts` | 24 | 0 |
+| `apps/api/src/lib/open-row.ts` | 8 | 0 |
+| `apps/api/src/lib/opening.test.ts` | 19 | 0 |
+| `apps/api/src/lib/opening.ts` | 35 | 0 |
+| `apps/api/src/lib/story.ts` | 2 | 1 |
+| `apps/api/src/routes/auth.ts` | 1 | 0 |
+| `apps/api/src/routes/business-panel.ts` | 52 | 7 |
+| `apps/api/src/routes/businesses.ts` | 174 | 75 |
+| `apps/api/src/routes/demo.ts` | 53 | 0 |
+| `apps/api/src/routes/holds.ts` | 155 | 0 |
+| `apps/api/src/routes/public.ts` | 2 | 1 |
+| `apps/api/src/routes/reservations.ts` | 3 | 2 |
+| `apps/api/src/routes/tracking.ts` | 36 | 2 |
+| `apps/api/src/server.ts` | 8 | 1 |
+| `apps/mobile/src/app/_layout.tsx` | 5 | 0 |
+| `apps/mobile/src/app/ayirma.tsx` | 185 | 0 |
+| `apps/mobile/src/app/bagis-tamam.tsx` | 60 | 0 |
+| `apps/mobile/src/app/giris/index.tsx` | 2 | 0 |
+| `apps/mobile/src/app/hesabim.tsx` | 8 | 2 |
+| `apps/mobile/src/app/index.tsx` | 260 | 174 |
+| `apps/mobile/src/app/karsilama.tsx` | 111 | 0 |
+| `apps/mobile/src/app/kota-doldu.tsx` | 47 | 0 |
+| `apps/mobile/src/app/nokta/[id].tsx` | 320 | 171 |
+| `apps/mobile/src/app/qr-kart.tsx` | 35 | 0 |
+| `apps/mobile/src/components/business-card.tsx` | 59 | 0 |
+| `apps/mobile/src/components/business-map.tsx` | 78 | 0 |
+| `apps/mobile/src/components/demo-panel.tsx` | 159 | 0 |
+| `apps/mobile/src/components/donation-section.tsx` | 102 | 0 |
+| `apps/mobile/src/components/ui.tsx` | 114 | 0 |
+| `apps/mobile/src/constants/copy.ts` | 15 | 0 |
+| `apps/mobile/src/lib/api.ts` | 63 | 7 |
+| `apps/mobile/src/lib/business-ui.ts` | 154 | 0 |
+| `apps/mobile/src/lib/onboarding.ts` | 38 | 0 |
+| `apps/mobile/src/lib/server-time.ts` | 43 | 0 |
+| `apps/mobile/src/lib/types-demo.ts` | 27 | 0 |
+| `apps/web/src/lib/authUi.ts` | 2 | 0 |
+| `docs/GUNCELLEMELER.md` | 9 | 0 |
+| `docs/ozellikler/mobil-demo-spec.md` | 48 | 0 |
+| `packages/shared/src/index.ts` | 152 | 3 |
+
+## 30.11.2026 11:57 · `429390d` · Kod dökümü güncellendi
+
+| Dosya | + | − |
+|---|---:|---:|
+| `docs/KOD-DOKUMU.md` | 15 | 1 |
 
 ## 30.11.2026 11:57 · `0997cf4` · Node 24'e geçiş, güncelleme günlüğü
 
