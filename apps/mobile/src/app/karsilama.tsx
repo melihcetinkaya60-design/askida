@@ -144,6 +144,9 @@ export default function Karsilama() {
     <View style={styles.root}>
       <DriftingBlobs />
       <View style={styles.top}>
+        {reduce && i === 0 && (
+          <Text style={styles.note}>{"Telefonunda 'Hareketi azalt' açık olduğu için animasyonlar kapalı."}</Text>
+        )}
         <Pressable accessibilityRole="button" accessibilityLabel="Karşılamayı atla" onPress={() => finish(false)} style={styles.skip}>
           <Text style={styles.skipText}>Atla</Text>
         </Pressable>
@@ -184,6 +187,7 @@ export default function Karsilama() {
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: Brand.cream },
   top: { paddingTop: 56, paddingHorizontal: 20, alignItems: 'flex-end' },
+  note: { alignSelf: 'stretch', fontSize: 12, color: Brand.muted, marginBottom: 4 },
   skip: { minHeight: 44, minWidth: 44, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 8 },
   skipText: { color: Brand.muted, fontSize: 16, fontWeight: '600' },
   pageWrap: { flex: 1 },

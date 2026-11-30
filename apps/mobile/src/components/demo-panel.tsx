@@ -8,6 +8,7 @@ import { useAuth } from '@/lib/auth';
 import { serverNow, setServerOffsetMinutes, useNow } from '@/lib/server-time';
 import type { DemoRoleInfo, DemoRoleKey } from '@/lib/types-demo';
 import { ErrorText } from '@/components/form';
+import { resetOnboarding } from '@/lib/onboarding';
 
 const MAX_OFFSET = 60 * 24 * 7; // sunucu sınırı
 
@@ -139,6 +140,17 @@ export function DemoPanel() {
         </Pressable>
       </View>
       <ErrorText>{error}</ErrorText>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Karşılamayı tekrar göster"
+        onPress={async () => {
+          await resetOnboarding();
+          router.replace('/karsilama' as Href);
+        }}
+        style={{ minHeight: 44, justifyContent: 'center' }}
+      >
+        <Text style={{ color: Brand.primary, fontWeight: '600' }}>Karşılamayı tekrar göster</Text>
+      </Pressable>
     </View>
   );
 }

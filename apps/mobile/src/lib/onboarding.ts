@@ -2,13 +2,22 @@ import { useEffect, useState } from 'react';
 import * as SecureStore from 'expo-secure-store';
 import { router } from 'expo-router';
 
-const KEY = 'askida.onboarded';
+const KEY = 'askida.onboarded.v2';
 
 export async function markOnboarded(): Promise<void> {
   try {
     await SecureStore.setItemAsync(KEY, '1');
   } catch {
     // Depo yoksa yalnızca bu açılışta tekrar göstermeyiz.
+  }
+}
+
+/** Karşılamayı yeniden göstermek için "görüldü" işaretini siler. */
+export async function resetOnboarding(): Promise<void> {
+  try {
+    await SecureStore.deleteItemAsync(KEY);
+  } catch {
+    // silinemediyse yine de karşılamaya gidilir
   }
 }
 

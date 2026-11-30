@@ -9,6 +9,7 @@ import { copy } from '@/constants/copy';
 import { Brand } from '@/constants/theme';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
+import { resetOnboarding } from '@/lib/onboarding';
 import { DemoPanel } from '@/components/demo-panel';
 
 const ROLE_LABELS = (): Record<Role | 'BENEFICIARY' | 'CORPORATE', string> => ({
@@ -70,6 +71,7 @@ export default function Hesabim() {
         <Button title="Giriş yap" onPress={() => router.replace('/giris')} />
         <View style={styles.card}>
           <NavRow label="Görünüm" href="/gorunum" />
+          <ReplayRow />
         </View>
         <DemoPanel />
       </FormScreen>
@@ -105,6 +107,7 @@ export default function Hesabim() {
 
       <View style={styles.card}>
         <NavRow label="Görünüm (yazı boyutu, kontrast, sade mod)" href="/gorunum" />
+        <ReplayRow />
       </View>
 
       {isBusiness && (
@@ -194,6 +197,23 @@ function NavRow({ label, href, badge }: { label: string; href: string; badge?: n
         {label}
         {badge ? `  (${badge})` : ''}
       </Text>
+      <Text style={styles.nav}>→</Text>
+    </Pressable>
+  );
+}
+
+function ReplayRow() {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel="Karşılamayı tekrar göster"
+      onPress={async () => {
+        await resetOnboarding();
+        router.replace('/karsilama' as Href);
+      }}
+      style={[styles.row, styles.navRow]}
+    >
+      <Text style={styles.nav}>Karşılamayı tekrar göster</Text>
       <Text style={styles.nav}>→</Text>
     </Pressable>
   );

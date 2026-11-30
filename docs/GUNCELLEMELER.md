@@ -4,6 +4,11 @@ Projede yapılan her değişiklik en yeni üstte olacak şekilde buraya yazılı
 
 ## 30 Kasım 2026
 
+### 13:40 · Animasyonlu karşılama düzeltmesi
+- Eski karşılamayı görmüş telefonlarda yeni animasyonlu karşılama çıkmıyordu (görüldü bilgisi kayıtlıydı). Anahtar yenilendi; herkes yeni karşılamayı bir kez görür.
+- Hesabım ve Demo panelinde "Karşılamayı tekrar göster".
+- Telefonda "Hareketi azalt" açıksa ilk sayfada bunu söyleyen not.
+
 ### 13:30 · Mobil P2/P3 + animasyonlu giriş
 Tasarım: [docs/ozellikler/mobil-p2-p3-spec.md](ozellikler/mobil-p2-p3-spec.md).
 - **Animasyonlu karşılama ve giriş:** kaydırmalı sayfalar, animasyonlu sayfa noktaları, sırayla beliren başlıklar, arka planda yavaş hareket eden şekiller, basma efekti ve hafif titreşim; "Hareketi azalt" açıksa animasyon yok; büyük yazıda metin kaydırılabilir.
