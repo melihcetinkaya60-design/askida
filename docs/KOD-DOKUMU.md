@@ -3,7 +3,25 @@
 Her commit'te hangi dosyaların değiştiği. En yeni üstte. Bu dosya `scripts/kod-dokumu.sh` ile otomatik üretilir; elle düzenlemeyin.
 Özet açıklamalar için [GUNCELLEMELER.md](GUNCELLEMELER.md).
 
-Toplam commit: 40 · Son güncelleme: 01.12.2026 11:02
+Toplam commit: 42 · Son güncelleme: 01.12.2026 11:10
+
+## 01.12.2026 11:10 · `20d1282` · Üst çubuk dokunuşları engellemesin: opak başlık, Geri etiketi, Ayarlar üst çubukta
+
+| Dosya | + | − |
+|---|---:|---:|
+| `apps/mobile/src/app/_layout.tsx` | 12 | 1 |
+| `apps/mobile/src/app/hesabim.tsx` | 31 | 3 |
+| `apps/mobile/src/app/index.tsx` | 3 | 1 |
+| `apps/mobile/src/components/form.tsx` | 1 | 1 |
+| `apps/mobile/src/components/hesap/ui.tsx` | 1 | 10 |
+| `apps/mobile/src/components/transition-overlay.tsx` | 2 | 2 |
+| `docs/GUNCELLEMELER.md` | 4 | 0 |
+
+## 01.12.2026 11:02 · `02ba8f2` · Kod dökümü güncellendi
+
+| Dosya | + | − |
+|---|---:|---:|
+| `docs/KOD-DOKUMU.md` | 58 | 1 |
 
 ## 01.12.2026 11:02 · `d618616` · Ayarlar ekranı, rol bazlı Hesabım, admin paneli, kasiyer yönetimi, verilerimi indir
 
