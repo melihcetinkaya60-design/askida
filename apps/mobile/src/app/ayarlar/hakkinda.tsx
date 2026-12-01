@@ -14,6 +14,7 @@ export default function Hakkinda() {
   return (
     <FormScreen>
       <Group title="Uygulama">
+        <ListRow label="Nasıl çalışır?" href="/explore" />
         <ListRow label="Sürüm" value={version} />
       </Group>
       <Group title="Yasal">

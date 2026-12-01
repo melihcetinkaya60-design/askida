@@ -1,22 +1,23 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, FlatList, Linking, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
-import { Link, router, useFocusEffect, type Href } from 'expo-router';
+import { ActivityIndicator, FlatList, Linking, Modal, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { router, Stack, useFocusEffect, type Href } from 'expo-router';
+import { useReducedMotion } from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Location from 'expo-location';
-import { locativeTr, type NotificationsResponse } from '@askida/shared';
+import type { NotificationsResponse } from '@askida/shared';
 
 import { BusinessCard } from '@/components/business-card';
 import { BusinessMap } from '@/components/business-map';
-import { GoalBars } from '@/components/goal-progress';
 import { PressableScale } from '@/components/motion';
 import { Text } from '@/components/themed-text';
-import { FilterChip, StateView } from '@/components/ui';
+import { FilterChip, PrimaryButton, StateView } from '@/components/ui';
 import { Brand } from '@/constants/theme';
 import { api, errorMessage, getImpactSummary, getQuota, isNetworkError, listBusinesses } from '@/lib/api';
 import { useA11y } from '@/lib/a11y';
 import { useAuth } from '@/lib/auth';
-import { businessDietTags, dietLabel, isDimmed, isOpenNow, kindOf, metaLine, nextOpenLine } from '@/lib/business-ui';
+import { businessDietTags, dietLabel, isDimmed, isOpenNow, kindOf, metaLine, nextOpenLine, statusOf } from '@/lib/business-ui';
 import { useOnboardingGate } from '@/lib/onboarding';
-import { serverNow, syncServerClock } from '@/lib/server-time';
+import { syncServerClock } from '@/lib/server-time';
 import {
   DIET_TAGS,
   isBeneficiary,
@@ -59,52 +60,51 @@ async function getCoords(): Promise<LocationResult> {
   }
 }
 
-const istDay = (ms: number) => new Date(ms).toLocaleDateString('en-CA', { timeZone: 'Europe/Istanbul' });
-
-/** "Son askın bugün Fatih'te ulaştı · bu ay 14 kişiye" */
-function impactLine(i: ImpactSummary): string {
-  const month = i.thisMonthUsed;
-  if (i.lastUsedAt && i.lastDistrict) {
-    const t = new Date(i.lastUsedAt).getTime();
-    const day =
-      istDay(t) === istDay(serverNow())
-        ? 'bugün'
-        : istDay(t) === istDay(serverNow() - 86_400_000)
-          ? 'dün'
-          : new Date(t).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', timeZone: 'Europe/Istanbul' });
-    return `Bıraktığın ${i.lastUsedUnits} askı ${day} ${locativeTr(i.lastDistrict)} ulaştı${month > 0 ? ` · bu ay ${month} kişi` : ''}`;
-  }
-  return month > 0 ? `Bu ay askıların ${month} kişiye ulaştı` : 'Henüz ulaşan askın yok; ilk askını bırakmaya ne dersin?';
-}
-
-function matches(b: BusinessX, f: Filter, diet: DietTag | null, openOnly: boolean): boolean {
+function matches(b: BusinessX, f: Filter, diet: DietTag | null, openOnly: boolean, lastHour: boolean): boolean {
   if (f === 'FOOD' && b.category !== 'FOOD') return false;
   if (f === 'FIRIN' && kindOf(b) !== 'FIRIN') return false;
   if (f === 'CLOTHING' && b.category !== 'CLOTHING') return false;
   if (diet && !businessDietTags(b).includes(diet)) return false;
   if (openOnly && !isOpenNow(b)) return false;
+  if (lastHour && statusOf(b) !== 'DISCOUNT') return false;
   return true;
 }
+
+type Row =
+  | { k: 'greet' }
+  | { k: 'chips' }
+  | { k: 'label' }
+  | { k: 'biz'; b: BusinessX };
 
 export default function Home() {
   const { user, token } = useAuth();
   const ready = useOnboardingGate();
   const { simpleMode } = useA11y();
+  const reduceMotion = useReducedMotion();
+  const insets = useSafeAreaInsets();
   const [unread, setUnread] = useState(0);
   const [items, setItems] = useState<BusinessX[] | null>(null);
   const [error, setError] = useState<{ text: string; offline: boolean } | null>(null);
   const [refreshing, setRefreshing] = useState(false);
-  const [filter, setFilter] = useState<Filter>('ALL');
-  const [diet, setDiet] = useState<DietTag | null>(null);
-  const [openOnly, setOpenOnly] = useState(false);
+  const [filterPref, setFilter] = useState<Filter>('ALL');
+  const [dietPref, setDiet] = useState<DietTag | null>(null);
+  const [openPref, setOpenOnly] = useState(false);
+  const [lastHourPref, setLastHour] = useState(false);
+  const [sheetOpen, setSheetOpen] = useState(false);
   const [userCoords, setUserCoords] = useState<Coords | null>(null);
   const [viewPref, setView] = useState<ViewMode>('list');
-  const view: ViewMode = simpleMode ? 'list' : viewPref;
   const [locReason, setLocReason] = useState<'denied' | 'unavailable' | null>(null);
   const [quota, setQuota] = useState<Quota | null>(null);
   const [impact, setImpact] = useState<ImpactSummary | null>(null);
   const triedRef = useRef(false);
   const coordsRef = useRef<Coords | null>(null);
+
+  // Sade mod: filtre/harita yok.
+  const filter: Filter = simpleMode ? 'ALL' : filterPref;
+  const diet = simpleMode ? null : dietPref;
+  const openOnly = simpleMode ? false : openPref;
+  const lastHour = simpleMode ? false : lastHourPref;
+  const view: ViewMode = simpleMode ? 'list' : viewPref;
 
   const beneficiary = isBeneficiary(user);
 
@@ -177,74 +177,110 @@ export default function Home() {
     fetchList(filter, diet, true).finally(() => setRefreshing(false));
   };
 
-  const visible = useMemo(() => (items ?? []).filter((b) => matches(b, filter, diet, openOnly)), [items, filter, diet, openOnly]);
-  const filtersActive = filter !== 'ALL' || diet !== null || openOnly;
+  const visible = useMemo(
+    () => (items ?? []).filter((b) => matches(b, filter, diet, openOnly, lastHour)),
+    [items, filter, diet, openOnly, lastHour],
+  );
+  const extraCount = (diet ? 1 : 0) + (openOnly ? 1 : 0) + (lastHour ? 1 : 0);
+  const filtersActive = filter !== 'ALL' || extraCount > 0;
   const clearFilters = () => {
     setFilter('ALL');
     setDiet(null);
     setOpenOnly(false);
+    setLastHour(false);
   };
+
+  const rows = useMemo<Row[]>(() => {
+    const head: Row[] = simpleMode ? [{ k: 'greet' }, { k: 'label' }] : [{ k: 'greet' }, { k: 'chips' }, { k: 'label' }];
+    return error ? head.filter((r) => r.k === 'greet' || r.k === 'chips') : [...head, ...visible.map((b) => ({ k: 'biz' as const, b }))];
+  }, [simpleMode, error, visible]);
+  const stickyIdx = useMemo(() => (simpleMode ? undefined : [1]), [simpleMode]);
 
   if (!ready || (!items && !error)) return <ActivityIndicator style={{ marginTop: 48 }} color={Brand.primary} />;
 
   const firstName = user ? user.name.trim().split(/\s+/)[0] : null;
+  const initials = user
+    ? user.name
+        .trim()
+        .split(/\s+/)
+        .slice(0, 2)
+        .map((p) => p.charAt(0).toLocaleUpperCase('tr-TR'))
+        .join('')
+    : '';
 
-  const hero = (
-    <View style={styles.hero}>
-      <Text style={styles.heroTitle}>{firstName ? `Merhaba ${firstName}` : 'Yakınımda'}</Text>
-      {user && impact && !beneficiary ? (
-        <Text style={styles.impact} accessibilityLabel={impactLine(impact)}>
-          {impactLine(impact)}
-        </Text>
-      ) : (
-        <Text style={styles.heroText}>Yakındaki bir işletmeye askıda yemek ya da giyim bırak.</Text>
-      )}
-      <View style={styles.row}>
-        <Link href="/explore" style={styles.link}>
-          Nasıl çalışır? →
-        </Link>
-        <View style={{ flexDirection: 'row', gap: 8 }}>
-          <Pressable
-            style={[styles.scan, { backgroundColor: Brand.primary }]}
-            accessibilityRole="button"
-            accessibilityLabel={user ? (unread > 0 ? `Hesabım, ${unread} okunmamış bildirim` : 'Hesabım') : 'Giriş yap'}
-            hitSlop={8}
-            onPress={() => router.push(user ? '/hesabim' : '/giris')}
-          >
-            <Text style={styles.scanText}>{user ? 'Hesabım' : 'Giriş yap'}</Text>
-            {user && token && unread > 0 && (
-              <View style={styles.dot}>
-                <Text style={styles.dotText}>{unread > 9 ? '9+' : unread}</Text>
-              </View>
-            )}
-          </Pressable>
-          <Pressable style={styles.scan} accessibilityRole="button" accessibilityLabel="QR okut" hitSlop={8} onPress={() => router.push('/tara')}>
-            <Text style={styles.scanText}>QR okut</Text>
-          </Pressable>
+  const headerRight = () => (
+    <View style={styles.headerRight}>
+      <Pressable
+        style={styles.hBtn}
+        accessibilityRole="button"
+        accessibilityLabel="QR okut"
+        onPress={() => router.push('/tara')}
+      >
+        <View style={styles.qrPill}>
+          <Text style={styles.qrText}>QR</Text>
         </View>
-      </View>
+      </Pressable>
+      <Pressable
+        style={styles.hBtn}
+        accessibilityRole="button"
+        accessibilityLabel={user ? (unread > 0 ? `Hesabım, ${unread} okunmamış bildirim` : 'Hesabım') : 'Giriş yap'}
+        onPress={() => router.push(user ? '/hesabim' : '/giris')}
+      >
+        {user ? (
+          <View style={styles.avatar}>
+            <Text style={styles.avatarText}>{initials || '?'}</Text>
+          </View>
+        ) : (
+          <View style={styles.loginPill}>
+            <Text style={styles.qrText}>Giriş</Text>
+          </View>
+        )}
+        {user && token && unread > 0 && (
+          <View style={styles.dot}>
+            <Text style={styles.dotText}>{unread > 9 ? '9+' : unread}</Text>
+          </View>
+        )}
+      </Pressable>
+    </View>
+  );
 
-      {beneficiary && quota && (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={`Kalan hakkın ${quota.remaining} / ${quota.dailyLimit}`}
-          disabled={!quota.activeHold && quota.remaining > 0}
-          onPress={() => router.push((quota.activeHold ? '/ayirma' : '/kota-doldu') as Href)}
-          style={styles.quota}
-        >
-          <Text style={styles.quotaMain}>
-            Kalan hakkın: {quota.remaining}/{quota.dailyLimit}
-          </Text>
-          <Text style={styles.quotaSub}>
-            {quota.activeHold
-              ? `Aktif ayırman var · kod ${quota.activeHold.code} →`
-              : quota.remaining > 0
-                ? 'Bir işletme seç ve "Bu işletmede ayır"a dokun.'
-                : 'Bugünkü hakkın doldu · ayrıntı →'}
-          </Text>
-        </Pressable>
-      )}
+  const pill = beneficiary ? (
+    quota ? (
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`Kalan hakkın ${quota.remaining} / ${quota.dailyLimit}${quota.activeHold ? `, aktif ayırman var, kod ${quota.activeHold.code}` : ''}`}
+        disabled={!quota.activeHold && quota.remaining > 0}
+        onPress={() => router.push((quota.activeHold ? '/ayirma' : '/kota-doldu') as Href)}
+        hitSlop={6}
+        style={[styles.pill, { borderColor: Brand.leaf }]}
+      >
+        <Text style={styles.pillText}>
+          {quota.activeHold
+            ? `Aktif ayırman · kod ${quota.activeHold.code} →`
+            : quota.remaining > 0
+              ? `Kalan hakkın: ${quota.remaining}/${quota.dailyLimit}`
+              : 'Bugünkü hakkın doldu →'}
+        </Text>
+      </Pressable>
+    ) : null
+  ) : user && impact && impact.thisMonthUsed > 0 ? (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`Bu ay ${impact.thisMonthUsed} kişiye ulaştı. Bağışlarım'a git`}
+      onPress={() => router.push('/bagislarim')}
+      hitSlop={6}
+      style={styles.pill}
+    >
+      <Text style={styles.pillText}>Bu ay {impact.thisMonthUsed} kişiye ulaştı →</Text>
+    </Pressable>
+  ) : null;
 
+  const greet = (
+    <View style={styles.greet}>
+      <Text style={styles.greetTitle} accessibilityRole="header">
+        {firstName ? `Merhaba ${firstName}` : 'Hoş geldin'}
+      </Text>
+      {pill}
       {locReason && (
         <View style={styles.locBox}>
           <Text style={styles.note}>
@@ -265,33 +301,18 @@ export default function Home() {
     </View>
   );
 
-  const controls = (
-    <View style={{ gap: 8 }}>
+  const chips = (
+    <View style={styles.chipBar}>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipRow}>
         {FILTERS.map((f) => (
           <FilterChip key={f.key} label={f.label} on={filter === f.key} onPress={() => setFilter(f.key)} />
         ))}
-        <FilterChip label="Şu an açık" on={openOnly} onPress={() => setOpenOnly((v) => !v)} />
+        <FilterChip
+          label={extraCount > 0 ? `Filtre · ${extraCount}` : 'Filtre'}
+          on={extraCount > 0}
+          onPress={() => setSheetOpen(true)}
+        />
       </ScrollView>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipRow}>
-        {DIET_TAGS.map((d) => (
-          <FilterChip key={d} label={dietLabel(d)} on={diet === d} onPress={() => setDiet(diet === d ? null : d)} />
-        ))}
-      </ScrollView>
-      <View style={styles.seg}>
-        {(['list', 'map'] as const).map((v) => (
-          <Pressable
-            key={v}
-            accessibilityRole="tab"
-            accessibilityLabel={v === 'list' ? 'Liste görünümü' : 'Harita görünümü'}
-            accessibilityState={{ selected: view === v }}
-            onPress={() => setView(v)}
-            style={[styles.segItem, view === v && styles.segOn]}
-          >
-            <Text style={[styles.chipText, view === v && { color: '#fff' }]}>{v === 'list' ? 'Liste' : 'Harita'}</Text>
-          </Pressable>
-        ))}
-      </View>
     </View>
   );
 
@@ -304,51 +325,141 @@ export default function Home() {
     />
   ) : null;
 
+  const sheet = (
+    <Modal
+      visible={sheetOpen}
+      transparent
+      animationType={reduceMotion ? 'none' : 'slide'}
+      onRequestClose={() => setSheetOpen(false)}
+    >
+      <Pressable
+        style={styles.backdrop}
+        onPress={() => setSheetOpen(false)}
+        accessibilityRole="button"
+        accessibilityLabel="Filtreleri kapat"
+      />
+      <View style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, 12) + 8 }]} accessibilityViewIsModal>
+        <View style={styles.sheetHead}>
+          <Text style={styles.sheetTitle} accessibilityRole="header">
+            Filtre
+          </Text>
+          {(extraCount > 0 || filter !== 'ALL') && (
+            <Pressable accessibilityRole="button" accessibilityLabel="Filtreleri temizle" onPress={clearFilters} style={styles.clearBtn}>
+              <Text style={styles.clearText}>Temizle</Text>
+            </Pressable>
+          )}
+        </View>
+        <Text style={styles.sheetLabel}>Beslenme</Text>
+        <View style={styles.wrap}>
+          {DIET_TAGS.map((d) => (
+            <FilterChip key={d} label={dietLabel(d)} on={dietPref === d} onPress={() => setDiet(dietPref === d ? null : d)} />
+          ))}
+        </View>
+        <Text style={styles.sheetLabel}>Durum</Text>
+        <View style={styles.wrap}>
+          <FilterChip label="Şu an açık" on={openPref} onPress={() => setOpenOnly((v) => !v)} />
+          <FilterChip label="Son saat indirimli" on={lastHourPref} onPress={() => setLastHour((v) => !v)} />
+        </View>
+        <Text style={styles.sheetLabel}>Görünüm</Text>
+        <View style={styles.seg}>
+          {(['list', 'map'] as const).map((v) => (
+            <Pressable
+              key={v}
+              accessibilityRole="tab"
+              accessibilityLabel={v === 'list' ? 'Liste görünümü' : 'Harita görünümü'}
+              accessibilityState={{ selected: viewPref === v }}
+              onPress={() => setView(v)}
+              style={[styles.segItem, viewPref === v && styles.segOn]}
+            >
+              <Text style={[styles.chipText, viewPref === v && { color: '#fff' }]}>{v === 'list' ? 'Liste' : 'Harita'}</Text>
+            </Pressable>
+          ))}
+        </View>
+        <View style={{ marginTop: 16 }}>
+          <PrimaryButton title={`${visible.length} askıyı göster`} onPress={() => setSheetOpen(false)} />
+        </View>
+      </View>
+    </Modal>
+  );
+
+  const floatStyle = [styles.floatPill, { bottom: Math.max(insets.bottom, 12) + 12 }];
+
   if (view === 'map') {
     return (
       <View style={{ flex: 1 }}>
-        <View style={styles.mapTop}>{controls}</View>
+        <Stack.Screen options={{ headerRight }} />
+        {chips}
         {stateView ?? <BusinessMap items={visible} center={userCoords} />}
+        <PressableScale
+          accessibilityRole="button"
+          accessibilityLabel="Liste görünümüne geç"
+          onPress={() => setView('list')}
+          style={floatStyle}
+        >
+          <Text style={styles.floatText}>Liste</Text>
+        </PressableScale>
+        {sheet}
       </View>
     );
   }
 
   return (
-    <FlatList
-      contentInsetAdjustmentBehavior="automatic"
-      contentContainerStyle={styles.list}
-      data={error ? [] : visible}
-      keyExtractor={(b) => b.id}
-      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
-      ListHeaderComponent={
-        <View>
-          {hero}
-          <GoalBars max={simpleMode ? 1 : 2} />
-          {simpleMode ? <Text style={styles.simpleTitle}>Yakınımdaki askılar</Text> : controls}
-        </View>
-      }
-      ListEmptyComponent={
-        stateView ??
-        (filtersActive ? (
-          <StateView
-            icon="🔍"
-            title="Bu filtreyle askı yok"
-            text="Filtreleri kaldırınca yakındaki diğer noktalar görünür."
-            action={{ label: 'Filtreleri temizle', onPress: clearFilters }}
-          />
-        ) : (
-          <StateView
-            icon="🧺"
-            title="Yakında şu an askı yok"
-            text="Askılar gün içinde değişir. Biraz sonra yeniden bak ya da sen ilk askıyı bırak."
-            action={{ label: 'Yenile', onPress: onRefresh }}
-            secondary={{ label: 'Nasıl çalışır?', onPress: () => router.push('/explore') }}
-          />
-        ))
-      }
-      renderItem={({ item: b }) => (simpleMode ? <BigBusinessButton b={b} /> : <BusinessCard b={b} />)}
-      ItemSeparatorComponent={() => <View style={{ height: 10 }} />}
-    />
+    <View style={{ flex: 1 }}>
+      <Stack.Screen options={{ headerRight }} />
+      <FlatList
+        contentInsetAdjustmentBehavior="automatic"
+        contentContainerStyle={[styles.list, !simpleMode && { paddingBottom: 96 }]}
+        data={rows}
+        keyExtractor={(r) => (r.k === 'biz' ? r.b.id : r.k)}
+        stickyHeaderIndices={stickyIdx}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
+        ListFooterComponent={
+          <>{stateView ??
+          (visible.length === 0 ? (
+            filtersActive ? (
+              <StateView
+                icon="🔍"
+                title="Bu filtreyle askı yok"
+                text="Filtreleri kaldırınca yakındaki diğer noktalar görünür."
+                action={{ label: 'Filtreleri temizle', onPress: clearFilters }}
+              />
+            ) : (
+              <StateView
+                icon="🧺"
+                title="Yakında şu an askı yok"
+                text="Askılar gün içinde değişir. Biraz sonra yeniden bak ya da sen ilk askıyı bırak."
+                action={{ label: 'Yenile', onPress: onRefresh }}
+                secondary={{ label: 'Nasıl çalışır?', onPress: () => router.push('/explore') }}
+              />
+            )
+          ) : null)}</>
+        }
+        renderItem={({ item: r }) => {
+          if (r.k === 'greet') return greet;
+          if (r.k === 'chips') return chips;
+          if (r.k === 'label')
+            return simpleMode ? (
+              <Text style={styles.simpleTitle}>Yakınımdaki askılar</Text>
+            ) : (
+              <Text style={styles.sectionLabel} accessibilityRole="header">
+                Yakınındaki askılar · {visible.length}
+              </Text>
+            );
+          return <View style={styles.rowGap}>{simpleMode ? <BigBusinessButton b={r.b} /> : <BusinessCard b={r.b} />}</View>;
+        }}
+      />
+      {!simpleMode && !error && (
+        <PressableScale
+          accessibilityRole="button"
+          accessibilityLabel="Harita görünümüne geç"
+          onPress={() => setView('map')}
+          style={floatStyle}
+        >
+          <Text style={styles.floatText}>Harita</Text>
+        </PressableScale>
+      )}
+      {sheet}
+    </View>
   );
 }
 
@@ -373,28 +484,40 @@ const styles = StyleSheet.create({
   big: { minHeight: 88, backgroundColor: '#fff', borderRadius: 20, borderWidth: 2, borderColor: Brand.primary, padding: 18, justifyContent: 'center', gap: 4 },
   bigName: { fontSize: 20, fontWeight: '800', color: Brand.ink },
   bigMeta: { fontSize: 15, color: Brand.muted },
-  row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 4 },
-  scan: { backgroundColor: Brand.ink, minHeight: 44, paddingHorizontal: 16, justifyContent: 'center', borderRadius: 999 },
-  dot: { position: 'absolute', top: -4, right: -4, minWidth: 18, height: 18, borderRadius: 9, backgroundColor: '#c92a2a', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4, borderWidth: 1.5, borderColor: '#fff' },
+  headerRight: { flexDirection: 'row', alignItems: 'center' },
+  hBtn: { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
+  qrPill: { backgroundColor: Brand.ink, borderRadius: 999, paddingHorizontal: 12, height: 32, justifyContent: 'center' },
+  loginPill: { backgroundColor: Brand.primary, borderRadius: 999, paddingHorizontal: 14, height: 32, justifyContent: 'center' },
+  qrText: { color: '#fff', fontWeight: '700', fontSize: 13 },
+  avatar: { width: 34, height: 34, borderRadius: 17, backgroundColor: Brand.primary, alignItems: 'center', justifyContent: 'center' },
+  avatarText: { color: '#fff', fontWeight: '800', fontSize: 13 },
+  dot: { position: 'absolute', top: 2, right: 0, minWidth: 18, height: 18, borderRadius: 9, backgroundColor: '#c92a2a', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4, borderWidth: 1.5, borderColor: '#fff' },
   dotText: { color: '#fff', fontSize: 10, fontWeight: '800' },
-  scanText: { color: '#fff', fontWeight: '700', fontSize: 13 },
+  list: { paddingHorizontal: 16, paddingBottom: 16 },
+  rowGap: { paddingBottom: 8 },
+  greet: { paddingTop: 4, paddingBottom: 6, gap: 6, alignItems: 'flex-start' },
+  greetTitle: { fontSize: 20, fontWeight: '800', color: Brand.ink },
+  pill: { borderWidth: 1, borderColor: Brand.leaf, borderRadius: 999, paddingHorizontal: 12, minHeight: 32, justifyContent: 'center', backgroundColor: '#fff' },
+  pillText: { fontSize: 13, fontWeight: '700', color: Brand.leaf },
+  chipBar: { backgroundColor: Brand.cream, marginHorizontal: -16, paddingHorizontal: 16, paddingVertical: 4 },
+  chipRow: { gap: 8, paddingRight: 8 },
+  sectionLabel: { fontSize: 14, fontWeight: '700', color: Brand.muted, marginTop: 6, marginBottom: 6 },
+  floatPill: { position: 'absolute', alignSelf: 'center', backgroundColor: Brand.ink, borderRadius: 999, minHeight: 48, paddingHorizontal: 28, justifyContent: 'center', shadowColor: '#000', shadowOpacity: 0.25, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: 6 },
+  floatText: { color: '#fff', fontWeight: '800', fontSize: 15 },
+  backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.4)' },
+  sheet: { backgroundColor: Brand.cream, borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingHorizontal: 20, paddingTop: 16, gap: 8 },
+  sheetHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  sheetTitle: { fontSize: 20, fontWeight: '800', color: Brand.ink },
+  clearBtn: { minHeight: 44, minWidth: 44, justifyContent: 'center', alignItems: 'flex-end' },
+  clearText: { color: Brand.primary, fontWeight: '700', fontSize: 15 },
+  sheetLabel: { fontSize: 13, fontWeight: '700', color: Brand.muted, marginTop: 6 },
+  wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   seg: { flexDirection: 'row', alignSelf: 'flex-start', borderWidth: 1, borderColor: '#ddd', borderRadius: 999, overflow: 'hidden' },
   segItem: { minHeight: 44, paddingHorizontal: 22, justifyContent: 'center', backgroundColor: '#fff' },
   segOn: { backgroundColor: Brand.ink },
-  list: { padding: 16 },
-  mapTop: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 8 },
-  hero: { paddingVertical: 8, gap: 6 },
-  heroTitle: { fontSize: 26, fontWeight: '800', color: Brand.ink },
-  heroText: { fontSize: 15, color: Brand.muted },
-  impact: { fontSize: 15, color: Brand.leaf, fontWeight: '600' },
-  link: { color: Brand.primary, fontWeight: '600', paddingVertical: 12 },
-  chipRow: { gap: 8, paddingRight: 8 },
   chipText: { fontSize: 14, fontWeight: '600', color: Brand.ink },
   note: { fontSize: 13, color: Brand.muted, flex: 1 },
-  locBox: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#FFF7ED', borderRadius: 12, padding: 10, marginBottom: 6 },
+  locBox: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#FFF7ED', borderRadius: 12, padding: 10, marginTop: 2, alignSelf: 'stretch' },
   locBtn: { minHeight: 44, paddingHorizontal: 14, justifyContent: 'center', borderRadius: 999, backgroundColor: Brand.primary },
   locBtnText: { color: '#fff', fontWeight: '700', fontSize: 13 },
-  quota: { backgroundColor: '#fff', borderRadius: 16, borderWidth: 2, borderColor: Brand.leaf, padding: 16, marginVertical: 6, gap: 2 },
-  quotaMain: { fontSize: 20, fontWeight: '800', color: Brand.ink },
-  quotaSub: { fontSize: 14, color: Brand.muted },
 });

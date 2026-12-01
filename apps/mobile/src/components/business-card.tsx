@@ -23,7 +23,7 @@ export function BusinessCard({ b, onPress }: { b: BusinessX; onPress?: () => voi
       onPress={go}
       style={[styles.card, dimmed && { opacity: 0.55 }]}
     >
-      <KindIcon b={b} />
+      <KindIcon b={b} size={40} />
       <View style={{ flex: 1, gap: 2 }}>
         <Text style={styles.name} numberOfLines={1}>
           {b.name}
@@ -47,10 +47,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    minHeight: 72,
+    minHeight: 64,
     backgroundColor: '#fff',
     borderRadius: 16,
-    padding: 14,
+    padding: 10,
     borderWidth: 1,
     borderColor: '#eee',
   },

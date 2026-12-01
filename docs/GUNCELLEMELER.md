@@ -4,6 +4,14 @@ Projede yapılan her değişiklik en yeni üstte olacak şekilde buraya yazılı
 
 ## 1 Aralık 2026
 
+### 14:55 · Mobil ana sayfa sadeleştirildi
+- QR okut ve hesap düğmeleri üst çubuğa taşındı.
+- Üstte yalnızca "Merhaba {ad}" ve tek satırlık etki ("Bu ay N kişiye ulaştı →"; ihtiyaç sahibinde kalan hak).
+- Tek satır yapışkan filtre: Tümü · Yemek · Fırın · Giyim · Filtre (diyet etiketleri, şu an açık, son saat indirimli, liste/harita alt pencerede).
+- "Yakınındaki askılar · N" başlığı ve kartlar hemen başlıyor; kartlar biraz sıkılaştırıldı; alt ortada yüzen "Harita" / "Liste" düğmesi.
+- Mahalle hedef çubukları ve uzun açıklama ana sayfadan çıktı (Bağışlarım'da duruyor); "Nasıl çalışır?" Ayarlar → Hakkında'da.
+- Ağ notu: iş yeri Wi-Fi'ı (VOLLY.TECH) cihazları birbirinden ayırdığı için Expo Go bağlanamıyordu; bilgisayar telefonun hotspot'una bağlanarak çözüldü (yeni adres 172.20.10.11).
+
 ### 11:40 · Üst çubuk dokunuşları engelliyordu
 - iPhone'da üstteki "Askıda" çubuğu sayfanın ilk satırının (Ayarlar ⚙︎ dahil) üstüne biniyordu. Üst çubuk opak yapıldı, içerik altına itildi, geri düğmesi "Askıda" yerine "Geri"/ok.
 - Ayarlar ⚙︎ artık Hesabım'ın üst çubuğunda (44 pt dokunma alanı) ve sayfanın içinde de "Ayarlar" satırı var; ana sayfadaki üst düğmelerin dokunma alanı büyütüldü; animasyon katmanı dokunuşları engellemiyor.
