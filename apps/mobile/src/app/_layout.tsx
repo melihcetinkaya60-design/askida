@@ -1,10 +1,14 @@
 import { DarkTheme, DefaultTheme, ThemeProvider, Stack } from 'expo-router';
 import { useColorScheme } from 'react-native';
+import * as SplashScreen from 'expo-splash-screen';
 
 import { Brand } from '@/constants/theme';
 import { AccessibilityProvider } from '@/lib/a11y';
 import { AuthProvider } from '@/lib/auth';
+import { TransitionOverlays } from '@/components/transition-overlay';
 import { copy } from '@/constants/copy';
+
+SplashScreen.preventAutoHideAsync().catch(() => {});
 
 export default function RootLayout() {
   const colorScheme = useColorScheme();
@@ -36,6 +40,7 @@ export default function RootLayout() {
         <Stack.Screen name="bildirim-ayarlari" options={{ title: 'Bildirim ayarları' }} />
         <Stack.Screen name="rozetlerim" options={{ title: 'Rozetlerim' }} />
       </Stack>
+      <TransitionOverlays />
       </AccessibilityProvider>
       </AuthProvider>
     </ThemeProvider>

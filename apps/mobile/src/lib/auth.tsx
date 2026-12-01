@@ -6,13 +6,19 @@ import { api, ApiError } from '@/lib/api';
 
 const TOKEN_KEY = 'askida.token';
 
+/** Giriş/çıkış anında tam ekran gösterilen kısa animasyonlu geçiş (bkz. components/transition-overlay.tsx). */
+export type AuthTransition = { kind: 'welcome'; name: string; role: string } | { kind: 'goodbye' } | null;
+
 type AuthState = {
+  transition: AuthTransition;
+  clearTransition: () => void;
   user: AuthUser | null;
   token: string | null;
   /** Açılışta kayıtlı oturum denetlenirken true. */
   loading: boolean;
   signIn: (resp: AuthResponse) => Promise<void>;
-  signOut: () => Promise<void>;
+  /** `silent`: geçiş animasyonu göstermeden çıkış (ör. geçersiz jeton). */
+  signOut: (opts?: { silent?: boolean }) => Promise<void>;
   refresh: () => Promise<void>;
 };
 
@@ -31,6 +37,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [token, setToken] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [transition, setTransition] = useState<AuthTransition>(null);
+  const clearTransition = useCallback(() => setTransition(null), []);
 
   useEffect(() => {
     let alive = true;
@@ -62,12 +70,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await saveToken(resp.token);
     setToken(resp.token);
     setUser(resp.user);
+    setTransition({ kind: 'welcome', name: resp.user.name, role: resp.user.role });
   }, []);
 
-  const signOut = useCallback(async () => {
+  const signOut = useCallback(async (opts?: { silent?: boolean }) => {
     await saveToken(null);
     setToken(null);
     setUser(null);
+    if (!opts?.silent) setTransition({ kind: 'goodbye' });
   }, []);
 
   const refresh = useCallback(async () => {
@@ -75,13 +85,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       setUser(await api<AuthUser>('/auth/me', {}, token));
     } catch (e) {
-      if (e instanceof ApiError && e.status === 401) await signOut();
+      if (e instanceof ApiError && e.status === 401) await signOut({ silent: true });
     }
   }, [token, signOut]);
 
   const value = useMemo(
-    () => ({ user, token, loading, signIn, signOut, refresh }),
-    [user, token, loading, signIn, signOut, refresh],
+    () => ({ user, token, loading, transition, clearTransition, signIn, signOut, refresh }),
+    [user, token, loading, transition, clearTransition, signIn, signOut, refresh],
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

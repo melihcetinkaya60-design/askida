@@ -2,6 +2,13 @@
 
 Projede yapılan her değişiklik en yeni üstte olacak şekilde buraya yazılır. Saatler İstanbul saatidir.
 
+## 1 Aralık 2026
+
+### 10:55 · Her açılışta, girişte ve çıkışta animasyon
+- Her açılışta ~1,6 sn marka animasyonu (turuncu zemin, askı ve kalp yerine oturur, "Askıda" ve "Birini de doyur, birini de giydir."); dokununca geçilir.
+- Her girişte (e-posta, SMS, Apple/Google, işletme kaydı, demo rol değişimi) "Hoş geldin, {ad}" ekranı; çıkışta "Görüşmek üzere".
+- Tek merkezden (oturum sağlayıcısı) çalışır; "Hareketi azalt" açıksa kısa geçiş. 3 sayfalık karşılama yine yalnızca bir kez.
+
 ## 30 Kasım 2026
 
 ### 13:40 · Animasyonlu karşılama düzeltmesi
