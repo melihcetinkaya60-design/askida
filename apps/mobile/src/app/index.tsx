@@ -208,6 +208,7 @@ export default function Home() {
             style={[styles.scan, { backgroundColor: Brand.primary }]}
             accessibilityRole="button"
             accessibilityLabel={user ? (unread > 0 ? `Hesabım, ${unread} okunmamış bildirim` : 'Hesabım') : 'Giriş yap'}
+            hitSlop={8}
             onPress={() => router.push(user ? '/hesabim' : '/giris')}
           >
             <Text style={styles.scanText}>{user ? 'Hesabım' : 'Giriş yap'}</Text>
@@ -217,7 +218,7 @@ export default function Home() {
               </View>
             )}
           </Pressable>
-          <Pressable style={styles.scan} accessibilityRole="button" accessibilityLabel="QR okut" onPress={() => router.push('/tara')}>
+          <Pressable style={styles.scan} accessibilityRole="button" accessibilityLabel="QR okut" hitSlop={8} onPress={() => router.push('/tara')}>
             <Text style={styles.scanText}>QR okut</Text>
           </Pressable>
         </View>
@@ -314,6 +315,7 @@ export default function Home() {
 
   return (
     <FlatList
+      contentInsetAdjustmentBehavior="automatic"
       contentContainerStyle={styles.list}
       data={error ? [] : visible}
       keyExtractor={(b) => b.id}

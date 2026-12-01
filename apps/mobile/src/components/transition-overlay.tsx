@@ -137,10 +137,10 @@ function AuthMoment() {
 
 export function TransitionOverlays() {
   return (
-    <>
+    <View pointerEvents="box-none" style={StyleSheet.absoluteFill}>
       <AuthMoment />
       <Intro />
-    </>
+    </View>
   );
 }
 

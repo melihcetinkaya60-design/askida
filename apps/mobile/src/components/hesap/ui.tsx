@@ -25,7 +25,7 @@ export function initialsOf(name: string): string {
   return (first + last).toLocaleUpperCase('tr-TR');
 }
 
-/** Ortak profil başlığı: baş harfli daire, ad, rol rozeti, iletişim ve sağ üstte Ayarlar. */
+/** Ortak profil başlığı: baş harfli daire, ad, rol rozeti, iletişim (Ayarlar düğmesi üst çubukta). */
 export function HesapHeader({ user }: { user: AuthUser }) {
   const contact = user.email ?? user.phone;
   return (
@@ -46,15 +46,6 @@ export function HesapHeader({ user }: { user: AuthUser }) {
           </Text>
         ) : null}
       </View>
-      <PressableScale
-        accessibilityRole="button"
-        accessibilityLabel="Ayarlar"
-        hitSlop={8}
-        onPress={() => router.push('/ayarlar' as Href)}
-        style={styles.gear}
-      >
-        <Text style={styles.gearText}>⚙︎</Text>
-      </PressableScale>
     </View>
   );
 }

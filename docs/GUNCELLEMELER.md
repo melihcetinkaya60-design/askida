@@ -4,6 +4,10 @@ Projede yapılan her değişiklik en yeni üstte olacak şekilde buraya yazılı
 
 ## 1 Aralık 2026
 
+### 11:40 · Üst çubuk dokunuşları engelliyordu
+- iPhone'da üstteki "Askıda" çubuğu sayfanın ilk satırının (Ayarlar ⚙︎ dahil) üstüne biniyordu. Üst çubuk opak yapıldı, içerik altına itildi, geri düğmesi "Askıda" yerine "Geri"/ok.
+- Ayarlar ⚙︎ artık Hesabım'ın üst çubuğunda (44 pt dokunma alanı) ve sayfanın içinde de "Ayarlar" satırı var; ana sayfadaki üst düğmelerin dokunma alanı büyütüldü; animasyon katmanı dokunuşları engellemiyor.
+
 ### 11:25 · Ayarlar ve rol bazlı Hesabım (admin paneli dahil)
 Tasarım: [docs/ozellikler/ayarlar-hesabim-spec.md](ozellikler/ayarlar-hesabim-spec.md).
 - **Ayarlar (Hesabım → ⚙︎):** Hesap (ad, şifre değiştir, bağlı giriş yöntemleri), Bildirimler, Görünüm, Gizlilik ve izinler (konum/kamera izni durumu, hikâye paylaşımı varsayılanı, Verilerimi indir — KVKK), Uygulama (karşılamayı tekrar göster, önbelleği temizle, demo paneli), Hakkında (sürüm, yasal sayfalar, destek, GitHub), Oturum (çıkış, hesabı sil).

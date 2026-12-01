@@ -16,7 +16,18 @@ export default function RootLayout() {
     <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
       <AuthProvider>
       <AccessibilityProvider>
-      <Stack screenOptions={{ headerTintColor: Brand.primary }}>
+      <Stack
+        screenOptions={{
+          headerTintColor: Brand.primary,
+          headerTransparent: false,
+          headerBlurEffect: 'none',
+          headerShadowVisible: false,
+          headerStyle: { backgroundColor: colorScheme === 'dark' ? DarkTheme.colors.card : Brand.cream },
+          headerBackTitle: 'Geri',
+          headerBackButtonDisplayMode: 'minimal',
+          contentStyle: { backgroundColor: colorScheme === 'dark' ? DarkTheme.colors.background : Brand.cream },
+        }}
+      >
         <Stack.Screen name="index" options={{ title: 'Askıda' }} />
         <Stack.Screen name="explore" options={{ title: 'Nasıl çalışır?' }} />
         <Stack.Screen name="tara" options={{ title: 'QR okut' }} />

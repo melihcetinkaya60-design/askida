@@ -18,7 +18,7 @@ import { Brand } from '@/constants/theme';
 export function FormScreen({ children }: { children: ReactNode }) {
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <ScrollView contentContainerStyle={styles.wrap} keyboardShouldPersistTaps="handled">
+      <ScrollView contentContainerStyle={styles.wrap} keyboardShouldPersistTaps="handled" contentInsetAdjustmentBehavior="automatic">
         {children}
       </ScrollView>
     </KeyboardAvoidingView>
