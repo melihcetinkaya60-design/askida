@@ -3,7 +3,27 @@
 Her commit'te hangi dosyaların değiştiği. En yeni üstte. Bu dosya `scripts/kod-dokumu.sh` ile otomatik üretilir; elle düzenlemeyin.
 Özet açıklamalar için [GUNCELLEMELER.md](GUNCELLEMELER.md).
 
-Toplam commit: 44 · Son güncelleme: 01.12.2026 14:52
+Toplam commit: 46 · Son güncelleme: 01.12.2026 15:28
+
+## 01.12.2026 15:28 · `4fef8fa` · Haritada dükkan seçimi (alttan kart), işletme için haritadan konum seçici
+
+| Dosya | + | − |
+|---|---:|---:|
+| `apps/api/src/routes/business-panel.ts` | 2 | 2 |
+| `apps/mobile/src/app/giris/isletme-kayit.tsx` | 4 | 42 |
+| `apps/mobile/src/app/index.tsx` | 2 | 1 |
+| `apps/mobile/src/app/isletme/bilgiler.tsx` | 9 | 0 |
+| `apps/mobile/src/components/business-map.tsx` | 121 | 37 |
+| `apps/mobile/src/components/location-picker.tsx` | 148 | 0 |
+| `apps/mobile/src/lib/business-ui.ts` | 1 | 1 |
+| `docs/GUNCELLEMELER.md` | 5 | 0 |
+| `packages/shared/src/index.ts` | 4 | 0 |
+
+## 01.12.2026 14:52 · `ae3c86d` · Kod dökümü güncellendi
+
+| Dosya | + | − |
+|---|---:|---:|
+| `docs/KOD-DOKUMU.md` | 17 | 1 |
 
 ## 01.12.2026 14:52 · `f633a2f` · Mobil ana sayfa sadeleştirildi: üst çubuk düğmeleri, tek satır filtre, işletmeler hemen başlıyor, yüzen harita düğmesi
 
