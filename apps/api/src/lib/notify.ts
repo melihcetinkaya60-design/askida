@@ -10,7 +10,7 @@ import { now } from "./clock.js";
 import { istanbulDay } from "./story.js";
 
 /** Bildirim türünün tercih anahtarı (POOL_* üçü de "POOL"). */
-export function prefKeyOf(type: NotificationType): NotificationPrefKey {
+export function prefKeyOf(type: Exclude<NotificationType, "BUSINESS_REVIEW">): NotificationPrefKey {
   if (type === "POOL_TRANSFER" || type === "POOL_IN" || type === "POOL_OUT") return "POOL";
   return type;
 }
@@ -62,7 +62,8 @@ export function planNotification(
   day: string,
   existingDigest: DigestRow | null,
 ): NotifyPlan {
-  if (!prefs.types[prefKeyOf(input.type)]) return { kind: "skip" };
+  // BUSINESS_REVIEW sistem bildirimidir: kullanıcı tercihlerinden bağımsız her zaman iletilir.
+  if (input.type !== "BUSINESS_REVIEW" && !prefs.types[prefKeyOf(input.type)]) return { kind: "skip" };
   if (prefs.dailyDigest && input.type === "DONATION_USED") {
     if (existingDigest) {
       const count = existingDigest.count + 1;

@@ -4,6 +4,14 @@ Projede yapılan her değişiklik en yeni üstte olacak şekilde buraya yazılı
 
 ## 1 Aralık 2026
 
+### 11:25 · Ayarlar ve rol bazlı Hesabım (admin paneli dahil)
+Tasarım: [docs/ozellikler/ayarlar-hesabim-spec.md](ozellikler/ayarlar-hesabim-spec.md).
+- **Ayarlar (Hesabım → ⚙︎):** Hesap (ad, şifre değiştir, bağlı giriş yöntemleri), Bildirimler, Görünüm, Gizlilik ve izinler (konum/kamera izni durumu, hikâye paylaşımı varsayılanı, Verilerimi indir — KVKK), Uygulama (karşılamayı tekrar göster, önbelleği temizle, demo paneli), Hakkında (sürüm, yasal sayfalar, destek, GitHub), Oturum (çıkış, hesabı sil).
+- **Hesabım role göre:** bağışçı, ihtiyaç sahibi, kurumsal, işletme sahibi (işletme bilgileri ve saatleri, kasiyer ekle/kaldır), kasiyer, **admin**.
+- **Admin paneli (mobil):** platform özeti, onay bekleyen işletmeleri onayla/sebeple reddet, işletmeyi pasife al, kurumsal başvurular; işletme sahibine bildirim; her admin işlemi denetim kaydına yazılır. Yol haritasındaki "admin onay ekranı" maddesi kapandı.
+- **Güvenlik:** admin ve işletme sahibi yetkileri her istekte veritabanından kontrol ediliyor (yetki testleri: bağışçı ve kasiyer admin uçlarına 403); "Verilerimi indir" yalnızca kişinin kendi verisini içerir; şifre değiştirme 15 dakikada 5 denemeyle sınırlı.
+- Demo paneline 7. rol: Yönetici; demo verisine 1 onay bekleyen işletme ve 2 kurumsal başvuru. API'de 54 otomatik test.
+
 ### 10:55 · Her açılışta, girişte ve çıkışta animasyon
 - Her açılışta ~1,6 sn marka animasyonu (turuncu zemin, askı ve kalp yerine oturur, "Askıda" ve "Birini de doyur, birini de giydir."); dokununca geçilir.
 - Her girişte (e-posta, SMS, Apple/Google, işletme kaydı, demo rol değişimi) "Hoş geldin, {ad}" ekranı; çıkışta "Görüşmek üzere".

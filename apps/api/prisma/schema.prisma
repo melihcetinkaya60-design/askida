@@ -79,6 +79,8 @@ model User {
   reservations  Reservation[]
   /// Bildirim tercihleri (NotificationPrefs); boşsa varsayılanlar (hepsi açık, sessiz saat/özet kapalı).
   notificationPrefs Json?
+  /// Bağış kutusundaki "hikâyem paylaşılabilir" varsayılanı (Ayarlar > Gizlilik).
+  storyConsentDefault Boolean @default(false)
   badges        UserBadge[]
   createdAt     DateTime       @default(now())
 
@@ -104,6 +106,10 @@ model Business {
   /// Kapıdaki QR sticker'ın taşıdığı kısa kimlik.
   qrSlug              String        @unique
   active              Boolean       @default(true)
+  /// Admin onay zamanı; boş + active=false + rejectedReason boş = onay bekliyor.
+  approvedAt          DateTime?
+  /// Admin red sebebi (reddedilen başvuru).
+  rejectedReason      String?
   kind                BusinessKind  @default(LOKANTA)
   /// "Yeni katıldı" rozeti için (son 14 gün).
   joinedAt            DateTime      @default(now())
@@ -249,6 +255,8 @@ enum NotificationType {
   BADGE
   GOAL
   DISCOUNT_NEARBY
+  /// Admin işletme başvurusunu onayladı / reddetti (sistem bildirimi; tercihlerden bağımsız).
+  BUSINESS_REVIEW
 }
 
 /// Uygulama içi bildirim. İhtiyaç sahibi hakkında hiçbir bilgi taşımaz.

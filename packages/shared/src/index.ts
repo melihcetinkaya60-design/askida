@@ -194,6 +194,8 @@ export type AuthUser = {
   businessId: string | null;
   /** İşletme hesaplarında: onay bekliyor mu (yeni kayıtlar admin onayına kadar haritada görünmez). */
   businessActive?: boolean;
+  /** Bağışta "hikâyem paylaşılabilir" kutusunun varsayılanı (Ayarlar > Gizlilik). */
+  storyConsentDefault?: boolean;
 };
 export type AuthResponse = { token: string; user: AuthUser };
 
@@ -394,7 +396,7 @@ export function donationState(d: {
 export type ImpactItem = { at: string; district: string; businessName: string; category: Category };
 export type ImpactResponse = { items: ImpactItem[]; usedUnits: number; totalUnits: number };
 
-export const NOTIFICATION_TYPES = ["DONATION_USED", "POOL_TRANSFER", "POOL_IN", "POOL_OUT", "BADGE", "GOAL", "DISCOUNT_NEARBY"] as const;
+export const NOTIFICATION_TYPES = ["DONATION_USED", "POOL_TRANSFER", "POOL_IN", "POOL_OUT", "BADGE", "GOAL", "DISCOUNT_NEARBY", "BUSINESS_REVIEW"] as const;
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
 export type NotificationItem = {
   id: string;
@@ -799,7 +801,7 @@ export const HOLD_CODE_REGEX = /^\d{6}$/;
 
 // ---- Demo (yalnızca DEMO_MODE=true ve NODE_ENV!=="production"; aksi halde tüm /demo/* uçları 404) ----
 
-export const DEMO_ROLE_KEYS = ["elif", "can", "ayse", "mert", "haci", "kurumsal"] as const;
+export const DEMO_ROLE_KEYS = ["elif", "can", "ayse", "mert", "haci", "kurumsal", "admin"] as const;
 export type DemoRoleKey = (typeof DEMO_ROLE_KEYS)[number];
 export type DemoRoleInfo = {
   key: DemoRoleKey;
@@ -824,3 +826,149 @@ export type DemoLoginResponse = {
 /** GET /demo/clock, POST /demo/clock {offsetMinutes} (0 = sıfırla). */
 export const demoClockSchema = z.object({ offsetMinutes: z.number().int().min(0).max(60 * 24 * 7) });
 export type DemoClock = { offsetMinutes: number; now: string };
+
+// ---- Ayarlar ve rol bazlı Hesabım (docs/ozellikler/ayarlar-hesabim-spec.md) ----
+
+/** PATCH /me -> AuthUser. En az bir alan gerekir. */
+export const updateMeSchema = z
+  .object({
+    name: z.string().trim().min(2, "Ad en az 2 karakter olmalı").max(80, "Ad en fazla 80 karakter olabilir").optional(),
+    storyConsentDefault: z.boolean().optional(),
+  })
+  .strict()
+  .refine((v) => v.name !== undefined || v.storyConsentDefault !== undefined, "Güncellenecek alan yok");
+export type UpdateMeInput = z.infer<typeof updateMeSchema>;
+
+/** POST /me/password -> 204. Yanlış mevcut şifre 400; şifresiz (OTP/sosyal) hesap 409. */
+export const changePasswordSchema = z.object({
+  current: z.string().min(1, "Mevcut şifre gerekli").max(128),
+  next: z.string().min(8, "Yeni şifre en az 8 karakter olmalı").max(128),
+});
+export type ChangePasswordInput = z.infer<typeof changePasswordSchema>;
+
+/** GET /me/login-methods */
+export type LoginMethods = { email: boolean; phone: boolean; apple: boolean; google: boolean; password: boolean };
+
+/**
+ * GET /me/export -> kullanıcının YALNIZCA kendi verisi (KVKK). Başka kullanıcı, ihtiyaç sahibi,
+ * T.C. no ya da ödeme referansı içermez.
+ */
+export type UserExport = {
+  exportedAt: string;
+  profile: {
+    id: string;
+    name: string;
+    email: string | null;
+    phone: string | null;
+    role: Role;
+    createdAt: string;
+    storyConsentDefault: boolean;
+    notificationPrefs: NotificationPrefs;
+  };
+  donations: {
+    id: string;
+    createdAt: string;
+    paidAt: string | null;
+    businessName: string;
+    district: string;
+    units: number;
+    amountKurus: number;
+    commissionKurus: number;
+    status: "PENDING" | "PAID" | "FAILED";
+    usedUnits: number;
+    remainingUnits: number;
+    poolConsent: boolean;
+    storyConsent: boolean;
+  }[];
+  reservations: {
+    id: string;
+    createdAt: string;
+    businessName: string;
+    listingTitle: string;
+    quantity: number;
+    amountKurus: number;
+    status: ReservationStatus;
+    pickedUpAt: string | null;
+  }[];
+  notifications: { id: string; type: NotificationType; title: string; body: string; readAt: string | null; createdAt: string }[];
+  badges: { key: string; earnedAt: string }[];
+  certificates: { code: string; displayName: string; totalUnits: number; usedUnits: number; districts: string[]; issuedAt: string; revoked: boolean }[];
+};
+
+/** PATCH /panel/business (yalnızca BUSINESS_OWNER). Vergi no değiştirilemez; en az bir alan gerekir. */
+export const businessUpdateSchema = z
+  .object({
+    openingHours: openingHoursSchema.optional(),
+    name: z.string().trim().min(2, "İşletme adı en az 2 karakter olmalı").max(100).optional(),
+    address: z.string().trim().min(5, "Adres en az 5 karakter olmalı").max(200).optional(),
+    district: z.string().trim().min(2).max(60).optional(),
+    /** Bir askıda biriminin bedeli, kuruş. 10 TL – 2.000 TL. */
+    unitPriceKurus: z.number().int().min(1000, "Birim bedeli en az 10 TL olmalı").max(200000, "Birim bedeli en fazla 2.000 TL olabilir").optional(),
+  })
+  .strict()
+  .refine((v) => Object.values(v).some((x) => x !== undefined), "Güncellenecek alan yok");
+export type BusinessUpdateInput = z.infer<typeof businessUpdateSchema>;
+
+/** GET /panel/staff -> { items }. Yalnızca işletme sahibi, kendi işletmesi. */
+export type StaffMember = {
+  id: string;
+  name: string;
+  email: string | null;
+  role: "BUSINESS_OWNER" | "CASHIER";
+  createdAt: string;
+};
+export type StaffListResponse = { items: StaffMember[] };
+/** POST /panel/staff -> StaffMember (201). Mevcut e-posta 409. DELETE /panel/staff/:userId -> 204 (kendini kaldıramaz: 403). */
+export const staffCreateSchema = z.object({
+  name: z.string().trim().min(2, "Ad en az 2 karakter olmalı").max(80),
+  email: z.string().trim().toLowerCase().email("Geçersiz e-posta"),
+  password: z.string().min(8, "Şifre en az 8 karakter olmalı").max(128),
+});
+export type StaffCreateInput = z.infer<typeof staffCreateSchema>;
+
+/** GET /admin/stats (yalnızca ADMIN). */
+export type AdminStats = {
+  businesses: { active: number; pending: number };
+  donors: number;
+  todayUsed: number;
+  monthDonatedKurus: number;
+  pendingCorporate: number;
+};
+
+/** pending = onay bekliyor; active = yayında; inactive = reddedilmiş ya da pasife alınmış. */
+export const ADMIN_BUSINESS_STATUSES = ["pending", "active", "inactive"] as const;
+export type AdminBusinessStatus = (typeof ADMIN_BUSINESS_STATUSES)[number];
+export type AdminBusinessItem = {
+  id: string;
+  name: string;
+  district: string;
+  address: string;
+  category: Category;
+  kind: BusinessKind;
+  taxNumber: string;
+  unitPriceKurus: number;
+  balanceUnits: number;
+  status: AdminBusinessStatus;
+  /** Red sebebi (reddedilmişse). */
+  rejectedReason: string | null;
+  createdAt: string;
+  owner: { id: string; name: string; email: string | null; phone: string | null } | null;
+};
+/** GET /admin/businesses?status=... -> { items } */
+export type AdminBusinessesResponse = { items: AdminBusinessItem[] };
+/** POST /admin/businesses/:id/reject */
+export const adminRejectSchema = z.object({ reason: z.string({ required_error: "Red sebebi gerekli" }).trim().min(3, "Red sebebi en az 3 karakter olmalı").max(300) });
+export type AdminRejectInput = z.infer<typeof adminRejectSchema>;
+
+/** GET /admin/corporate-inquiries -> { items } (IP özeti yok). */
+export type AdminCorporateInquiry = {
+  id: string;
+  companyName: string;
+  contactName: string;
+  email: string;
+  phone: string | null;
+  estimatedMonthlyUnits: number | null;
+  message: string;
+  createdAt: string;
+};
+export type AdminCorporateInquiriesResponse = { items: AdminCorporateInquiry[] };

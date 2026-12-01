@@ -1,8 +1,10 @@
 import type { FastifyInstance } from "fastify";
-import { z } from "zod";
-import { BENEFICIARY_DAILY_LIMIT, cancelListingSchema, createListingSchema, locativeTr, openingHoursSchema, redeemSchema, registerBeneficiarySchema } from "@askida/shared";
+import { Prisma } from "@prisma/client";
+import { BENEFICIARY_DAILY_LIMIT, businessUpdateSchema, cancelListingSchema, createListingSchema, locativeTr, redeemSchema, registerBeneficiarySchema, staffCreateSchema, type StaffListResponse, type StaffMember } from "@askida/shared";
 import { activeListingsWhere } from "./businesses.js";
 import { prisma } from "../db.js";
+import { hashPassword } from "../lib/password.js";
+import { staffRemovalDecision } from "../lib/access.js";
 import { startOfTodayIstanbul } from "../lib/geo.js";
 import { now } from "../lib/clock.js";
 import { beneficiaryCode, hashTc } from "../lib/tc.js";
@@ -22,7 +24,7 @@ export async function businessPanelRoutes(app: FastifyInstance) {
     const [business, todayRedemptions, recentDonations, discountSales] = await Promise.all([
       prisma.business.findUniqueOrThrow({
         where: { id: businessId },
-        select: { id: true, name: true, active: true, balanceUnits: true, unitPriceKurus: true, dailyLimitPerPerson: true, qrSlug: true, openingHours: true },
+        select: { id: true, name: true, address: true, district: true, active: true, balanceUnits: true, unitPriceKurus: true, dailyLimitPerPerson: true, qrSlug: true, openingHours: true },
       }),
       prisma.redemption.count({ where: { businessId, createdAt: { gte: today } } }),
       prisma.donation.findMany({
@@ -196,19 +198,71 @@ export async function businessPanelRoutes(app: FastifyInstance) {
     return res;
   });
 
-  // Çalışma saatleri (İstanbul saati): yalnızca işletme sahibi. Kasiyer 403.
-  app.patch("/panel/business", { preHandler: app.requireStaff }, async (req, reply) => {
-    if (req.user.role !== "BUSINESS_OWNER") {
-      return reply.code(403).send({ error: "Çalışma saatlerini yalnızca işletme sahibi değiştirebilir" });
-    }
-    const body = z.object({ openingHours: openingHoursSchema }).safeParse(req.body);
-    if (!body.success) return reply.code(400).send({ error: "Geçersiz çalışma saatleri", details: body.error.flatten() });
+  // İşletme bilgileri (ad, adres, ilçe, birim bedeli, çalışma saatleri): yalnızca işletme sahibi. Vergi no değiştirilemez.
+  app.patch("/panel/business", { preHandler: app.requireOwner }, async (req, reply) => {
+    const body = businessUpdateSchema.safeParse(req.body);
+    if (!body.success) return reply.code(400).send({ error: body.error.issues[0]?.message ?? "Geçersiz işletme bilgisi", details: body.error.flatten() });
+    const { openingHours, ...rest } = body.data;
     const b = await prisma.business.update({
       where: { id: req.user.businessId! },
-      data: { openingHours: body.data.openingHours },
-      select: { id: true, openingHours: true },
+      data: { ...rest, ...(openingHours !== undefined && { openingHours }) },
+      select: { id: true, name: true, address: true, district: true, unitPriceKurus: true, openingHours: true },
     });
+    req.log.info({ businessId: b.id, userId: req.user.sub, fields: Object.keys(body.data) }, "işletme bilgisi güncellendi");
     return b;
+  });
+
+  // ---- Kasiyerler: yalnızca işletme sahibi, yalnızca kendi işletmesi ----
+
+  app.get("/panel/staff", { preHandler: app.requireOwner }, async (req) => {
+    const rows = await prisma.user.findMany({
+      where: { businessId: req.user.businessId!, role: { in: ["BUSINESS_OWNER", "CASHIER"] } },
+      orderBy: [{ role: "asc" }, { createdAt: "asc" }],
+      select: { id: true, name: true, email: true, role: true, createdAt: true },
+    });
+    const res: StaffListResponse = {
+      items: rows.map((r) => ({ id: r.id, name: r.name, email: r.email, role: r.role as StaffMember["role"], createdAt: r.createdAt.toISOString() })),
+    };
+    return res;
+  });
+
+  app.post("/panel/staff", { preHandler: app.requireOwner }, async (req, reply) => {
+    const body = staffCreateSchema.safeParse(req.body);
+    if (!body.success) return reply.code(400).send({ error: body.error.issues[0]?.message ?? "Geçersiz bilgi" });
+    const businessId = req.user.businessId!;
+    if (await prisma.user.findUnique({ where: { email: body.data.email }, select: { id: true } })) {
+      return reply.code(409).send({ error: "Bu e-posta zaten kayıtlı" });
+    }
+    try {
+      const u = await prisma.user.create({
+        data: { name: body.data.name, email: body.data.email, passwordHash: await hashPassword(body.data.password), role: "CASHIER", businessId },
+        select: { id: true, name: true, email: true, role: true, createdAt: true },
+      });
+      req.log.info({ businessId, ownerId: req.user.sub, staffId: u.id }, "kasiyer eklendi");
+      const res: StaffMember = { id: u.id, name: u.name, email: u.email, role: "CASHIER", createdAt: u.createdAt.toISOString() };
+      return reply.code(201).send(res);
+    } catch (err) {
+      if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002") {
+        return reply.code(409).send({ error: "Bu e-posta zaten kayıtlı" });
+      }
+      throw err;
+    }
+  });
+
+  // Kaldırma = işletme bağı kopar, hesap bağışçıya döner (geçmiş kullanım kayıtları korunur).
+  app.delete<{ Params: { userId: string } }>("/panel/staff/:userId", { preHandler: app.requireOwner }, async (req, reply) => {
+    const owner = { id: req.user.sub, businessId: req.user.businessId! };
+    const target = await prisma.user.findUnique({ where: { id: req.params.userId }, select: { id: true, role: true, businessId: true } });
+    const d = staffRemovalDecision(owner, target, req.params.userId);
+    if (!d.ok) return reply.code(d.status).send({ error: d.error });
+    // Koşullu güncelleme: eşzamanlı değişimde başka işletmenin kullanıcısına dokunulmaz.
+    const res = await prisma.user.updateMany({
+      where: { id: req.params.userId, businessId: owner.businessId, role: "CASHIER" },
+      data: { businessId: null, role: "DONOR" },
+    });
+    if (res.count === 0) return reply.code(404).send({ error: "Kasiyer bulunamadı" });
+    req.log.info({ businessId: owner.businessId, ownerId: owner.id, staffId: req.params.userId }, "kasiyer kaldırıldı");
+    return reply.code(204).send();
   });
 
   // ---- "Askıya ekle": işletmenin kendi artan ürünleri ----

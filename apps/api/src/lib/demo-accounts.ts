@@ -12,5 +12,6 @@ export const DEMO_ROLES: DemoRoleInfo[] = [
   { key: "mert", name: "Mert", description: "Öğrenci · ihtiyaç sahibi, bugünkü hakkı dolmuş", role: "BENEFICIARY" },
   { key: "haci", name: "Hacı Lokantası", description: "İşletme sahibi ve kasiyer", role: "BUSINESS_OWNER" },
   { key: "kurumsal", name: "Yıldız Teknoloji", description: "Kurumsal hesap · 50 çalışan, aylık rapor", role: "CORPORATE" },
+  { key: "admin", name: "Askıda Yönetici", description: "Admin · 1 onay bekleyen işletme, 2 kurumsal başvuru", role: "ADMIN" },
 ];
 

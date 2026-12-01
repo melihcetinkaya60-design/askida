@@ -242,6 +242,39 @@ async function main() {
     ],
   });
 
+  // ---- Admin demo verisi: admin hesabı, onay bekleyen 1 işletme (+ sahibi), 2 kurumsal başvuru ----
+  await prisma.business.create({
+    data: {
+      id: "demo_biz_bekleyen",
+      name: "Yeni Başlangıç Pidecisi",
+      taxNumber: "0000001999",
+      category: "FOOD",
+      kind: "PIDECI",
+      district: "Kadıköy",
+      address: "Moda Cad. No:12, Kadıköy",
+      lat: 40.9876,
+      lng: 29.0256,
+      unitPriceKurus: 12000,
+      balanceUnits: 0,
+      active: false,
+      qrSlug: "yeni-baslangic-pidecisi-demo",
+      joinedAt: new Date(NOW - 1 * DAY),
+      createdAt: new Date(NOW - 1 * DAY),
+    },
+  });
+  await prisma.user.createMany({
+    data: [
+      { id: "demo_u_admin", name: "Askıda Yönetici", email: demoEmail("admin"), role: "ADMIN", createdAt: new Date(NOW - 90 * DAY) },
+      { id: "demo_u_bekleyen", name: "Murat Çelik", email: "bekleyen@demo.askida.local", role: "BUSINESS_OWNER", businessId: "demo_biz_bekleyen", createdAt: new Date(NOW - 1 * DAY) },
+    ],
+  });
+  await prisma.corporateInquiry.createMany({
+    data: [
+      { id: "demo_ci_1", companyName: "Boğaz Lojistik A.Ş.", contactName: "Aylin Tunç", email: "aylin@bogazlojistik.example", phone: "+905551110001", estimatedMonthlyUnits: 200, message: "Çalışanlarımız adına aylık düzenli askıda bağışı yapmak istiyoruz, nasıl ilerleyebiliriz?", createdAt: new Date(NOW - 2 * DAY) },
+      { id: "demo_ci_2", companyName: "Lale Tekstil", contactName: "Kemal Aras", email: "kemal@laletekstil.example", estimatedMonthlyUnits: 60, message: "Giyim kategorisinde kurumsal bağış ve aylık etki raporu hakkında bilgi almak istiyoruz.", createdAt: new Date(NOW - 5 * HOUR) },
+    ],
+  });
+
   // ---- Bağışlar ----
   // Havuzla aktarılan 2 bağış (Elif): kaynak kullanılmadan 40+ gün bekledi, yoğun işletmeye aktarıldı.
   const poolPairs = [
@@ -536,7 +569,7 @@ async function main() {
   console.log(`Kurumsal bu ay bağış: ${corpMonth} · Mert bugünkü kullanım: ${mertToday} (hak dolu)`);
   console.log(`Ayırma: ${holdRows.length} · hedef: 2 · Elif rozeti: ${elifBadges.length}`);
   console.log(`Ayşe teyze (kayıtsız, QR kart): kod ${AYSE_CODE}`);
-  console.log("Demo girişi: POST /demo/login {role: elif|can|ayse|mert|haci|kurumsal}; kasiyer: kasiyer1@askida.local / kasiyer123 (Hacı Lokantası)");
+  console.log("Demo girişi: POST /demo/login {role: elif|can|ayse|mert|haci|kurumsal|admin}; kasiyer: kasiyer1@askida.local / kasiyer123 (Hacı Lokantası)");
   console.log("Not: açık/kapalı saatleri şu ana göre kuruldu; durumları tazelemek için seed:demo'yu yeniden çalıştırın.");
 }
 

@@ -18,7 +18,7 @@
       `TC_HASH_SECRET` değişirse mevcut ihtiyaç sahibi kayıtları eşleşmez.
 - [ ] Hız sınırlama (login, beneficiaries, donations, **SMS kodu isteği için IP başına sınır** — SMS pompalama saldırısına karşı), refresh token.
 - [ ] Gerçek giriş sağlayıcıları: SMS (Netgsm/İleti Merkezi vb.), Apple ile giriş (Apple Developer, yıllık 99 $), Google ile giriş (Google Cloud OAuth istemcisi). Geliştirme modu `SMS_PROVIDER=mock`, `SOCIAL_AUTH_MODE=mock`; production bunları reddeder.
-- [ ] Yeni işletme başvuruları için admin onay ekranı (şu an `active=false` ile bekliyor).
+- [x] Yeni işletme başvuruları için admin onay ekranı (mobilde, 1 Aralık 2026). Web'de admin sayfası henüz yok.
 - [ ] Web oturumu: jeton şu an localStorage'da; canlıdan önce Next route handler üzerinden httpOnly çereze taşınmalı (XSS riskine karşı).
 
 ## Ürün özellikleri

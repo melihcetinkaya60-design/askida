@@ -39,6 +39,17 @@ export default function RootLayout() {
         <Stack.Screen name="gorunum" options={{ title: 'Görünüm' }} />
         <Stack.Screen name="bildirim-ayarlari" options={{ title: 'Bildirim ayarları' }} />
         <Stack.Screen name="rozetlerim" options={{ title: 'Rozetlerim' }} />
+        <Stack.Screen name="ayarlar" options={{ title: 'Ayarlar' }} />
+        <Stack.Screen name="ayarlar/profil" options={{ title: 'Profil' }} />
+        <Stack.Screen name="ayarlar/sifre" options={{ title: 'Şifre değiştir' }} />
+        <Stack.Screen name="ayarlar/gizlilik" options={{ title: 'Gizlilik ve izinler' }} />
+        <Stack.Screen name="ayarlar/hakkinda" options={{ title: 'Hakkında' }} />
+        <Stack.Screen name="isletme/bilgiler" options={{ title: 'İşletme bilgileri' }} />
+        <Stack.Screen name="isletme/kasiyerler" options={{ title: 'Kasiyerler' }} />
+        <Stack.Screen name="admin/index" options={{ title: 'Yönetim' }} />
+        <Stack.Screen name="admin/basvurular" options={{ title: 'Onay bekleyenler' }} />
+        <Stack.Screen name="admin/isletmeler" options={{ title: 'İşletmeler' }} />
+        <Stack.Screen name="admin/kurumsal" options={{ title: 'Kurumsal başvurular' }} />
       </Stack>
       <TransitionOverlays />
       </AccessibilityProvider>

@@ -3,6 +3,7 @@ import fjwt from "@fastify/jwt";
 import fp from "fastify-plugin";
 import { prisma } from "./db.js";
 import { env } from "./env.js";
+import { adminDecision, ownerDecision } from "./lib/access.js";
 
 const INVALID_SESSION = "Oturum geçersiz, lütfen tekrar giriş yapın";
 
@@ -19,6 +20,10 @@ declare module "@fastify/jwt" {
 declare module "fastify" {
   interface FastifyInstance {
     authenticate: (req: FastifyRequest, reply: FastifyReply) => Promise<void>;
+    /** Yönetici; rol veritabanından okunur. */
+    requireAdmin: (req: FastifyRequest, reply: FastifyReply) => Promise<void>;
+    /** İşletme sahibi; rol ve businessId veritabanından okunur, req.user.businessId doldurulur. */
+    requireOwner: (req: FastifyRequest, reply: FastifyReply) => Promise<void>;
     requireStaff: (req: FastifyRequest, reply: FastifyReply) => Promise<void>;
     /** Uygulamalı ihtiyaç sahibi (BENEFICIARY + bağlı Beneficiary kaydı); req.beneficiaryId doldurulur. */
     requireBeneficiary: (req: FastifyRequest, reply: FastifyReply) => Promise<void>;
@@ -71,5 +76,29 @@ export const authPlugin = fp(async (app: FastifyInstance) => {
       return reply.code(403).send({ error: "Bu işlem için işletme yetkisi gerekiyor" });
     }
     req.user = { sub: req.user.sub, role, businessId };
+  });
+
+  app.decorate("requireAdmin", async (req: FastifyRequest, reply: FastifyReply) => {
+    try {
+      await req.jwtVerify();
+    } catch {
+      return reply.code(401).send({ error: "Giriş yapmanız gerekiyor" });
+    }
+    const u = await prisma.user.findUnique({ where: { id: req.user.sub }, select: { role: true, businessId: true } });
+    const d = adminDecision(u);
+    if (!d.ok) return reply.code(d.status).send({ error: d.error });
+    req.user = { sub: req.user.sub, role: "ADMIN", businessId: u!.businessId };
+  });
+
+  app.decorate("requireOwner", async (req: FastifyRequest, reply: FastifyReply) => {
+    try {
+      await req.jwtVerify();
+    } catch {
+      return reply.code(401).send({ error: "Giriş yapmanız gerekiyor" });
+    }
+    const u = await prisma.user.findUnique({ where: { id: req.user.sub }, select: { role: true, businessId: true } });
+    const d = ownerDecision(u);
+    if (!d.ok) return reply.code(d.status).send({ error: d.error });
+    req.user = { sub: req.user.sub, role: "BUSINESS_OWNER", businessId: u!.businessId };
   });
 });

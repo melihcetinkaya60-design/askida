@@ -26,7 +26,7 @@ const OTP_MAX_ATTEMPTS = 5;
 // Şimdilik tek sağlayıcı var (mock); env.ts production'da mock'u reddeder.
 const sms: SmsProvider = mockSmsProvider;
 
-async function toAuthUser(user: User): Promise<AuthUser> {
+export async function toAuthUser(user: User): Promise<AuthUser> {
   let businessActive: boolean | undefined;
   if (user.businessId) {
     const b = await prisma.business.findUnique({ where: { id: user.businessId }, select: { active: true } });
@@ -40,6 +40,7 @@ async function toAuthUser(user: User): Promise<AuthUser> {
     role: user.role,
     businessId: user.businessId,
     ...(businessActive !== undefined && { businessActive }),
+    storyConsentDefault: user.storyConsentDefault,
   };
 }
 
