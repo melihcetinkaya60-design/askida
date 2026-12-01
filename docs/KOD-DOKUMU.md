@@ -3,7 +3,22 @@
 Her commit'te hangi dosyaların değiştiği. En yeni üstte. Bu dosya `scripts/kod-dokumu.sh` ile otomatik üretilir; elle düzenlemeyin.
 Özet açıklamalar için [GUNCELLEMELER.md](GUNCELLEMELER.md).
 
-Toplam commit: 36 · Son güncelleme: 30.11.2026 12:29
+Toplam commit: 38 · Son güncelleme: 01.12.2026 10:48
+
+## 01.12.2026 10:48 · `ee5511b` · Her açılışta marka animasyonu, girişte hoş geldin, çıkışta görüşmek üzere
+
+| Dosya | + | − |
+|---|---:|---:|
+| `apps/mobile/src/app/_layout.tsx` | 5 | 0 |
+| `apps/mobile/src/components/transition-overlay.tsx` | 163 | 0 |
+| `apps/mobile/src/lib/auth.tsx` | 15 | 5 |
+| `docs/GUNCELLEMELER.md` | 7 | 0 |
+
+## 30.11.2026 12:29 · `807e63c` · Kod dökümü güncellendi
+
+| Dosya | + | − |
+|---|---:|---:|
+| `docs/KOD-DOKUMU.md` | 17 | 1 |
 
 ## 30.11.2026 12:29 · `67b04fa` · Karşılama: yeni sürümü herkese göster, tekrar göster düğmesi, hareketi azalt notu
 
