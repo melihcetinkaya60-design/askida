@@ -3,7 +3,23 @@
 Her commit'te hangi dosyaların değiştiği. En yeni üstte. Bu dosya `scripts/kod-dokumu.sh` ile otomatik üretilir; elle düzenlemeyin.
 Özet açıklamalar için [GUNCELLEMELER.md](GUNCELLEMELER.md).
 
-Toplam commit: 42 · Son güncelleme: 01.12.2026 11:10
+Toplam commit: 44 · Son güncelleme: 01.12.2026 14:52
+
+## 01.12.2026 14:52 · `f633a2f` · Mobil ana sayfa sadeleştirildi: üst çubuk düğmeleri, tek satır filtre, işletmeler hemen başlıyor, yüzen harita düğmesi
+
+| Dosya | + | − |
+|---|---:|---:|
+| `apps/mobile/src/app/ayarlar/hakkinda.tsx` | 1 | 0 |
+| `apps/mobile/src/app/index.tsx` | 282 | 159 |
+| `apps/mobile/src/components/business-card.tsx` | 3 | 3 |
+| `docs/GUNCELLEMELER.md` | 8 | 0 |
+| `docs/ios/expo-go-baglanti-qr-hotspot.png` | bin | bin |
+
+## 01.12.2026 11:10 · `691f6ac` · Kod dökümü güncellendi
+
+| Dosya | + | − |
+|---|---:|---:|
+| `docs/KOD-DOKUMU.md` | 19 | 1 |
 
 ## 01.12.2026 11:10 · `20d1282` · Üst çubuk dokunuşları engellemesin: opak başlık, Geri etiketi, Ayarlar üst çubukta
 
