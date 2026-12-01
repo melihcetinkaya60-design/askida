@@ -24,7 +24,7 @@ export async function businessPanelRoutes(app: FastifyInstance) {
     const [business, todayRedemptions, recentDonations, discountSales] = await Promise.all([
       prisma.business.findUniqueOrThrow({
         where: { id: businessId },
-        select: { id: true, name: true, address: true, district: true, active: true, balanceUnits: true, unitPriceKurus: true, dailyLimitPerPerson: true, qrSlug: true, openingHours: true },
+        select: { id: true, name: true, address: true, district: true, active: true, balanceUnits: true, unitPriceKurus: true, dailyLimitPerPerson: true, qrSlug: true, openingHours: true, lat: true, lng: true },
       }),
       prisma.redemption.count({ where: { businessId, createdAt: { gte: today } } }),
       prisma.donation.findMany({
@@ -206,7 +206,7 @@ export async function businessPanelRoutes(app: FastifyInstance) {
     const b = await prisma.business.update({
       where: { id: req.user.businessId! },
       data: { ...rest, ...(openingHours !== undefined && { openingHours }) },
-      select: { id: true, name: true, address: true, district: true, unitPriceKurus: true, openingHours: true },
+      select: { id: true, name: true, address: true, district: true, unitPriceKurus: true, openingHours: true, lat: true, lng: true },
     });
     req.log.info({ businessId: b.id, userId: req.user.sub, fields: Object.keys(body.data) }, "işletme bilgisi güncellendi");
     return b;

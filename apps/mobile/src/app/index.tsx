@@ -93,6 +93,7 @@ export default function Home() {
   const [sheetOpen, setSheetOpen] = useState(false);
   const [userCoords, setUserCoords] = useState<Coords | null>(null);
   const [viewPref, setView] = useState<ViewMode>('list');
+  const [selectedId, setSelectedId] = useState<string | null>(null);
   const [locReason, setLocReason] = useState<'denied' | 'unavailable' | null>(null);
   const [quota, setQuota] = useState<Quota | null>(null);
   const [impact, setImpact] = useState<ImpactSummary | null>(null);
@@ -389,7 +390,7 @@ export default function Home() {
       <View style={{ flex: 1 }}>
         <Stack.Screen options={{ headerRight }} />
         {chips}
-        {stateView ?? <BusinessMap items={visible} center={userCoords} />}
+        {stateView ?? <BusinessMap items={visible} center={userCoords} selectedId={selectedId} onSelect={setSelectedId} />}
         <PressableScale
           accessibilityRole="button"
           accessibilityLabel="Liste görünümüne geç"

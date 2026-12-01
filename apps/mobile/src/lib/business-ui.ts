@@ -117,7 +117,7 @@ export function formatDistance(km: number): string {
   return `${km.toFixed(1).replace('.', ',')} km`;
 }
 
-const hhmm = (iso: string) =>
+export const hhmm = (iso: string) =>
   new Date(iso).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Istanbul' });
 
 /** "12 porsiyon · 250 m · 21:00'e kadar" */

@@ -904,8 +904,12 @@ export const businessUpdateSchema = z
     district: z.string().trim().min(2).max(60).optional(),
     /** Bir askıda biriminin bedeli, kuruş. 10 TL – 2.000 TL. */
     unitPriceKurus: z.number().int().min(1000, "Birim bedeli en az 10 TL olmalı").max(200000, "Birim bedeli en fazla 2.000 TL olabilir").optional(),
+    /** Haritadaki konum; kayıttakiyle aynı sınırlar. İkisi birlikte gönderilir. */
+    lat: z.number().min(35).max(43).optional(),
+    lng: z.number().min(25).max(45).optional(),
   })
   .strict()
+  .refine((v) => (v.lat === undefined) === (v.lng === undefined), "Enlem ve boylam birlikte gönderilmeli")
   .refine((v) => Object.values(v).some((x) => x !== undefined), "Güncellenecek alan yok");
 export type BusinessUpdateInput = z.infer<typeof businessUpdateSchema>;
 

@@ -4,6 +4,7 @@ import { ActivityIndicator } from 'react-native';
 import { openingHoursSchema, PILOT_DISTRICTS, type OpeningHours } from '@askida/shared';
 
 import { Button, Chips, ErrorText, Field, FormScreen, SectionTitle, formStyles } from '@/components/form';
+import { LocationPicker, type Coords } from '@/components/location-picker';
 import { HoursEditor, fromDraft, toDraft, type HoursDraft } from '@/components/isletme/hours-editor';
 import { Text } from '@/components/themed-text';
 import { Brand } from '@/constants/theme';
@@ -18,6 +19,8 @@ type Summary = {
     district?: string | null;
     unitPriceKurus: number;
     openingHours?: OpeningHours | null;
+    lat?: number | null;
+    lng?: number | null;
   };
 };
 
@@ -53,6 +56,9 @@ function Form({ token, initial }: { token: string; initial: Summary['business'] 
   const [district, setDistrict] = useState<string | null>(initial.district ?? null);
   const [price, setPrice] = useState(String(initial.unitPriceKurus / 100).replace('.', ','));
   const [hours, setHours] = useState<HoursDraft>(() => toDraft(initial.openingHours));
+  const [coords, setCoords] = useState<Coords | null>(
+    initial.lat != null && initial.lng != null ? { lat: initial.lat, lng: initial.lng } : null,
+  );
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
@@ -78,6 +84,7 @@ function Form({ token, initial }: { token: string; initial: Summary['business'] 
             ...(address.trim() ? { address: address.trim() } : {}),
             ...(district ? { district } : {}),
             unitPriceKurus: kurus,
+            ...(coords ? { lat: coords.lat, lng: coords.lng } : {}),
             openingHours: parsed.data,
           }),
         },
@@ -98,6 +105,8 @@ function Form({ token, initial }: { token: string; initial: Summary['business'] 
       <Text style={{ fontSize: 13, fontWeight: '600', color: Brand.ink }}>İlçe</Text>
       <Chips options={Object.keys(PILOT_DISTRICTS).map((d) => ({ key: d, label: d }))} value={district} onChange={setDistrict} />
       <Field label="Askıda birim bedeli (TL)" value={price} onChangeText={setPrice} keyboardType="decimal-pad" />
+      <SectionTitle>Konum</SectionTitle>
+      <LocationPicker value={coords} onChange={setCoords} district={district} />
       <Text style={formStyles.text}>Vergi numarası buradan değiştirilemez.</Text>
 
       <SectionTitle>Çalışma saatleri</SectionTitle>

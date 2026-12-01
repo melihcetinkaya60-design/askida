@@ -4,6 +4,11 @@ Projede yapılan her değişiklik en yeni üstte olacak şekilde buraya yazılı
 
 ## 1 Aralık 2026
 
+### 15:35 · Haritada dükkan seçimi ve konum seçici
+- Haritada pine dokununca dükkan seçiliyor: pin büyüyüp vurgulanıyor, harita ortalıyor, alttan kart açılıyor (durum, adet, mesafe, kapanış; "Detay" ve "Yol tarifi"). Boş haritaya dokununca seçim kalkıyor; liste ↔ harita geçişinde seçim korunuyor.
+- İşletme kaydında ve "İşletme bilgileri"nde haritadan konum seçme (ortadaki iğneye göre haritayı kaydır, "Konumumu kullan").
+- API: işletme sahibi konumunu güncelleyebiliyor (kasiyer 403 — kontrol edildi).
+
 ### 14:55 · Mobil ana sayfa sadeleştirildi
 - QR okut ve hesap düğmeleri üst çubuğa taşındı.
 - Üstte yalnızca "Merhaba {ad}" ve tek satırlık etki ("Bu ay N kişiye ulaştı →"; ihtiyaç sahibinde kalan hak).

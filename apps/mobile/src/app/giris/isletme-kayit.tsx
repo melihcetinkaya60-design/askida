@@ -1,6 +1,5 @@
 import { useState } from 'react';
-import { Text, View } from 'react-native';
-import * as Location from 'expo-location';
+import { Text } from 'react-native';
 import { router } from 'expo-router';
 import {
   CATEGORIES,
@@ -12,31 +11,15 @@ import {
   type Category,
 } from '@askida/shared';
 
+import { LocationPicker, type Coords } from '@/components/location-picker';
 import { Button, Chips, ErrorText, Field, FormScreen, SectionTitle, formStyles } from '@/components/form';
 import { Brand } from '@/constants/theme';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { firstIssue } from '@/lib/forms';
 
-const LOCATION_TIMEOUT_MS = 5000;
 const CATEGORY_OPTIONS = CATEGORIES.map((c) => ({ key: c, label: CATEGORY_LABELS[c] }));
 const DISTRICT_OPTIONS = Object.keys(PILOT_DISTRICTS).map((d) => ({ key: d, label: d }));
-
-type Coords = { lat: number; lng: number };
-
-async function currentPosition(): Promise<Coords | null> {
-  try {
-    const perm = await Location.requestForegroundPermissionsAsync();
-    if (perm.status !== 'granted') return null;
-    const pos = await Promise.race([
-      Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }),
-      new Promise<null>((resolve) => setTimeout(() => resolve(null), LOCATION_TIMEOUT_MS)),
-    ]);
-    return pos ? { lat: pos.coords.latitude, lng: pos.coords.longitude } : null;
-  } catch {
-    return null;
-  }
-}
 
 /** "120", "120,50" → kuruş. Geçersizse NaN. */
 function trToKurus(v: string): number {
@@ -57,27 +40,9 @@ export default function IsletmeKayit() {
   const [address, setAddress] = useState('');
   const [unitPrice, setUnitPrice] = useState('');
   const [coords, setCoords] = useState<Coords | null>(null);
-  const [locNote, setLocNote] = useState<string | null>(null);
-  const [locBusy, setLocBusy] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submitted, setSubmitted] = useState(false);
-
-  async function useMyLocation() {
-    setLocBusy(true);
-    const c = await currentPosition();
-    setLocBusy(false);
-    if (c) {
-      setCoords(c);
-      setLocNote(`Konumun alındı (${c.lat.toFixed(4)}, ${c.lng.toFixed(4)}).`);
-    } else if (district) {
-      setCoords(null);
-      setLocNote(`Konum alınamadı; ${district} ilçe merkezi kullanılacak.`);
-    } else {
-      setCoords(null);
-      setLocNote('Konum alınamadı; ilçe seçerseniz ilçe merkezi kullanılır.');
-    }
-  }
 
   async function submit() {
     if (!category) return setError('Kategori seçin');
@@ -139,11 +104,8 @@ export default function IsletmeKayit() {
       <Chips options={DISTRICT_OPTIONS} value={district} onChange={setDistrict} />
       <Field label="Adres" value={address} onChangeText={setAddress} multiline autoComplete="street-address" />
       <Field label="Askıda birim bedeli (TL)" value={unitPrice} onChangeText={setUnitPrice} keyboardType="decimal-pad" placeholder="Örn. 120" />
-      <View style={{ gap: 6 }}>
-        <Button title="Konumumu kullan" variant="outline" onPress={useMyLocation} busy={locBusy} />
-        {locNote && <Text style={formStyles.text}>{locNote}</Text>}
-        {!coords && !locNote && <Text style={formStyles.text}>Konum seçmezseniz seçtiğiniz ilçenin merkezi kullanılır.</Text>}
-      </View>
+      <SectionTitle>Konum</SectionTitle>
+      <LocationPicker value={coords} onChange={setCoords} district={district} />
 
       <ErrorText>{error}</ErrorText>
       <Button title="Başvuruyu gönder" onPress={submit} busy={busy} />
