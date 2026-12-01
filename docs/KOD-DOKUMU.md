@@ -3,7 +3,64 @@
 Her commit'te hangi dosyaların değiştiği. En yeni üstte. Bu dosya `scripts/kod-dokumu.sh` ile otomatik üretilir; elle düzenlemeyin.
 Özet açıklamalar için [GUNCELLEMELER.md](GUNCELLEMELER.md).
 
-Toplam commit: 38 · Son güncelleme: 01.12.2026 10:48
+Toplam commit: 40 · Son güncelleme: 01.12.2026 11:02
+
+## 01.12.2026 11:02 · `d618616` · Ayarlar ekranı, rol bazlı Hesabım, admin paneli, kasiyer yönetimi, verilerimi indir
+
+| Dosya | + | − |
+|---|---:|---:|
+| `apps/api/prisma/migrations/20261201120000_settings_admin/migration.sql` | 10 | 0 |
+| `apps/api/prisma/migrations/20261201120100_notification_business_review/migration.sql` | 2 | 0 |
+| `apps/api/prisma/schema.prisma` | 8 | 0 |
+| `apps/api/src/auth.ts` | 29 | 0 |
+| `apps/api/src/jobs/seed-demo.ts` | 34 | 1 |
+| `apps/api/src/lib/access.test.ts` | 54 | 0 |
+| `apps/api/src/lib/access.ts` | 47 | 0 |
+| `apps/api/src/lib/demo-accounts.ts` | 1 | 0 |
+| `apps/api/src/lib/notify.ts` | 3 | 2 |
+| `apps/api/src/lib/user-export.test.ts` | 32 | 0 |
+| `apps/api/src/lib/user-export.ts` | 78 | 0 |
+| `apps/api/src/routes/account.ts` | 107 | 0 |
+| `apps/api/src/routes/admin.ts` | 138 | 0 |
+| `apps/api/src/routes/auth.ts` | 2 | 1 |
+| `apps/api/src/routes/business-panel.ts` | 66 | 12 |
+| `apps/api/src/server.ts` | 4 | 0 |
+| `apps/mobile/src/app/_layout.tsx` | 11 | 0 |
+| `apps/mobile/src/app/admin/basvurular.tsx` | 78 | 0 |
+| `apps/mobile/src/app/admin/index.tsx` | 39 | 0 |
+| `apps/mobile/src/app/admin/isletmeler.tsx` | 65 | 0 |
+| `apps/mobile/src/app/admin/kurumsal.tsx` | 47 | 0 |
+| `apps/mobile/src/app/ayarlar.tsx` | 92 | 0 |
+| `apps/mobile/src/app/ayarlar/gizlilik.tsx` | 103 | 0 |
+| `apps/mobile/src/app/ayarlar/hakkinda.tsx` | 30 | 0 |
+| `apps/mobile/src/app/ayarlar/profil.tsx` | 42 | 0 |
+| `apps/mobile/src/app/ayarlar/sifre.tsx` | 72 | 0 |
+| `apps/mobile/src/app/hesabim.tsx` | 27 | 217 |
+| `apps/mobile/src/app/isletme/bilgiler.tsx` | 113 | 0 |
+| `apps/mobile/src/app/isletme/kasiyerler.tsx` | 106 | 0 |
+| `apps/mobile/src/components/hesap/AdminAccount.tsx` | 29 | 0 |
+| `apps/mobile/src/components/hesap/AdminGate.tsx` | 26 | 0 |
+| `apps/mobile/src/components/hesap/BeneficiaryAccount.tsx` | 48 | 0 |
+| `apps/mobile/src/components/hesap/CashierAccount.tsx` | 31 | 0 |
+| `apps/mobile/src/components/hesap/CorporateAccount.tsx` | 62 | 0 |
+| `apps/mobile/src/components/hesap/DeleteAccount.tsx` | 79 | 0 |
+| `apps/mobile/src/components/hesap/DonorAccount.tsx` | 34 | 0 |
+| `apps/mobile/src/components/hesap/GuestAccount.tsx` | 27 | 0 |
+| `apps/mobile/src/components/hesap/OwnerAccount.tsx` | 42 | 0 |
+| `apps/mobile/src/components/hesap/ui.tsx` | 189 | 0 |
+| `apps/mobile/src/components/isletme/hours-editor.tsx` | 95 | 0 |
+| `apps/mobile/src/lib/hesap-types.ts` | 15 | 0 |
+| `apps/mobile/src/lib/use-api.ts` | 36 | 0 |
+| `docs/GUNCELLEMELER.md` | 8 | 0 |
+| `docs/ozellikler/ayarlar-hesabim-spec.md` | 36 | 0 |
+| `docs/yol-haritasi.md` | 1 | 1 |
+| `packages/shared/src/index.ts` | 150 | 2 |
+
+## 01.12.2026 10:48 · `1e46dde` · Kod dökümü güncellendi
+
+| Dosya | + | − |
+|---|---:|---:|
+| `docs/KOD-DOKUMU.md` | 16 | 1 |
 
 ## 01.12.2026 10:48 · `ee5511b` · Her açılışta marka animasyonu, girişte hoş geldin, çıkışta görüşmek üzere
 
