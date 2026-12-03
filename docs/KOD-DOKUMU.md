@@ -3,7 +3,24 @@
 Her commit'te hangi dosyaların değiştiği. En yeni üstte. Bu dosya `scripts/kod-dokumu.sh` ile otomatik üretilir; elle düzenlemeyin.
 Özet açıklamalar için [GUNCELLEMELER.md](GUNCELLEMELER.md).
 
-Toplam commit: 46 · Son güncelleme: 01.12.2026 15:28
+Toplam commit: 48 · Son güncelleme: 03.12.2026 10:02
+
+## 03.12.2026 10:02 · `6586a87` · Ana sayfa başlangıç paneli; işletme listesi ayrı Yakınımdaki askılar ekranında
+
+| Dosya | + | − |
+|---|---:|---:|
+| `apps/mobile/src/app/_layout.tsx` | 1 | 0 |
+| `apps/mobile/src/app/index.tsx` | 125 | 343 |
+| `apps/mobile/src/app/noktalar.tsx` | 456 | 0 |
+| `apps/mobile/src/components/hesap/BeneficiaryAccount.tsx` | 1 | 1 |
+| `docs/GUNCELLEMELER.md` | 6 | 0 |
+| `docs/ios/expo-go-baglanti-qr-guncel.png` | bin | bin |
+
+## 01.12.2026 15:28 · `2ca5746` · Kod dökümü güncellendi
+
+| Dosya | + | − |
+|---|---:|---:|
+| `docs/KOD-DOKUMU.md` | 21 | 1 |
 
 ## 01.12.2026 15:28 · `4fef8fa` · Haritada dükkan seçimi (alttan kart), işletme için haritadan konum seçici
 
