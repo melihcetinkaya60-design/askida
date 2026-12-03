@@ -3,7 +3,47 @@
 Her commit'te hangi dosyaların değiştiği. En yeni üstte. Bu dosya `scripts/kod-dokumu.sh` ile otomatik üretilir; elle düzenlemeyin.
 Özet açıklamalar için [GUNCELLEMELER.md](GUNCELLEMELER.md).
 
-Toplam commit: 50 · Son güncelleme: 03.12.2026 10:10
+Toplam commit: 52 · Son güncelleme: 03.12.2026 14:34
+
+## 03.12.2026 14:34 · `23bc102` · SMS ile hesap doğrulama ve iki adımlı giriş (API, mobil, web)
+
+| Dosya | + | − |
+|---|---:|---:|
+| `apps/api/prisma/migrations/20261203100000_two_factor/migration.sql` | 35 | 0 |
+| `apps/api/prisma/schema.prisma` | 30 | 0 |
+| `apps/api/src/lib/challenge-store.ts` | 40 | 0 |
+| `apps/api/src/lib/challenge.test.ts` | 251 | 0 |
+| `apps/api/src/lib/challenge.ts` | 164 | 0 |
+| `apps/api/src/lib/login-flow.ts` | 65 | 0 |
+| `apps/api/src/lib/sms-code.ts` | 35 | 0 |
+| `apps/api/src/routes/account.ts` | 51 | 2 |
+| `apps/api/src/routes/auth.ts` | 152 | 31 |
+| `apps/mobile/src/app/_layout.tsx` | 2 | 0 |
+| `apps/mobile/src/app/ayarlar.tsx` | 1 | 0 |
+| `apps/mobile/src/app/ayarlar/guvenlik.tsx` | 101 | 0 |
+| `apps/mobile/src/app/giris/dogrula.tsx` | 168 | 0 |
+| `apps/mobile/src/app/giris/isletme-kayit.tsx` | 10 | 28 |
+| `apps/mobile/src/app/giris/isletme.tsx` | 6 | 1 |
+| `apps/mobile/src/app/giris/kullanici.tsx` | 11 | 2 |
+| `apps/mobile/src/components/code-input.tsx` | 100 | 0 |
+| `apps/mobile/src/lib/mfa.ts` | 20 | 0 |
+| `apps/web/src/app/giris/dogrula/page.tsx` | 156 | 0 |
+| `apps/web/src/app/giris/isletme-kayit/page.tsx` | 9 | 21 |
+| `apps/web/src/app/giris/kullanici/page.tsx` | 24 | 2 |
+| `apps/web/src/app/hesabim/page.tsx` | 72 | 0 |
+| `apps/web/src/components/CodeInput.tsx` | 66 | 0 |
+| `apps/web/src/lib/mfa.ts` | 51 | 0 |
+| `apps/web/src/lib/useAuthFlow.ts` | 14 | 0 |
+| `docs/GUNCELLEMELER.md` | 9 | 0 |
+| `docs/ios/expo-go-tunel-qr.png` | bin | bin |
+| `docs/ozellikler/iki-adimli-dogrulama-spec.md` | 39 | 0 |
+| `packages/shared/src/index.ts` | 59 | 11 |
+
+## 03.12.2026 10:10 · `e7dde61` · Kod dökümü güncellendi
+
+| Dosya | + | − |
+|---|---:|---:|
+| `docs/KOD-DOKUMU.md` | 20 | 1 |
 
 ## 03.12.2026 10:10 · `3449649` · Expo tüneli ve API yönlendirmesi: uygulama her ağda çalışır
 
