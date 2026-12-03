@@ -3,7 +3,26 @@
 Her commit'te hangi dosyaların değiştiği. En yeni üstte. Bu dosya `scripts/kod-dokumu.sh` ile otomatik üretilir; elle düzenlemeyin.
 Özet açıklamalar için [GUNCELLEMELER.md](GUNCELLEMELER.md).
 
-Toplam commit: 48 · Son güncelleme: 03.12.2026 10:02
+Toplam commit: 50 · Son güncelleme: 03.12.2026 10:10
+
+## 03.12.2026 10:10 · `3449649` · Expo tüneli ve API yönlendirmesi: uygulama her ağda çalışır
+
+| Dosya | + | − |
+|---|---:|---:|
+| `README.md` | 12 | 0 |
+| `apps/mobile/.env.example` | 3 | 1 |
+| `apps/mobile/metro.config.js` | 47 | 0 |
+| `apps/mobile/package.json` | 1 | 0 |
+| `apps/mobile/src/lib/api.ts` | 19 | 5 |
+| `docs/GUNCELLEMELER.md` | 5 | 0 |
+| `docs/ios/expo-go-tunel-qr.png` | bin | bin |
+| `pnpm-lock.yaml` | (bağımlılık kilidi) | |
+
+## 03.12.2026 10:02 · `3c9ce5e` · Kod dökümü güncellendi
+
+| Dosya | + | − |
+|---|---:|---:|
+| `docs/KOD-DOKUMU.md` | 18 | 1 |
 
 ## 03.12.2026 10:02 · `6586a87` · Ana sayfa başlangıç paneli; işletme listesi ayrı Yakınımdaki askılar ekranında
 
