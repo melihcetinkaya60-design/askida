@@ -29,6 +29,7 @@ export default function RootLayout() {
         }}
       >
         <Stack.Screen name="index" options={{ title: 'Askıda' }} />
+        <Stack.Screen name="noktalar" options={{ title: 'Yakınımdaki askılar' }} />
         <Stack.Screen name="explore" options={{ title: 'Nasıl çalışır?' }} />
         <Stack.Screen name="tara" options={{ title: 'QR okut' }} />
         <Stack.Screen name="nokta/[id]" options={{ title: copy.pointTitle }} />

@@ -1,146 +1,49 @@
-import { useCallback, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, FlatList, Linking, Modal, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { useCallback, useMemo, useState } from 'react';
+import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { router, Stack, useFocusEffect, type Href } from 'expo-router';
-import { useReducedMotion } from 'react-native-reanimated';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import * as Location from 'expo-location';
 import type { NotificationsResponse } from '@askida/shared';
 
-import { BusinessCard } from '@/components/business-card';
-import { BusinessMap } from '@/components/business-map';
 import { PressableScale } from '@/components/motion';
 import { Text } from '@/components/themed-text';
-import { FilterChip, PrimaryButton, StateView } from '@/components/ui';
+import { PrimaryButton, StateView } from '@/components/ui';
 import { Brand } from '@/constants/theme';
 import { api, errorMessage, getImpactSummary, getQuota, isNetworkError, listBusinesses } from '@/lib/api';
 import { useA11y } from '@/lib/a11y';
 import { useAuth } from '@/lib/auth';
-import { businessDietTags, dietLabel, isDimmed, isOpenNow, kindOf, metaLine, nextOpenLine, statusOf } from '@/lib/business-ui';
+import { isOpenNow, kindOf, statusOf, unitsOf } from '@/lib/business-ui';
 import { useOnboardingGate } from '@/lib/onboarding';
 import { syncServerClock } from '@/lib/server-time';
-import {
-  DIET_TAGS,
-  isBeneficiary,
-  type BusinessX,
-  type DietTag,
-  type ImpactSummary,
-  type Quota,
-} from '@/lib/types-demo';
+import { isBeneficiary, type BusinessX, type ImpactSummary, type Quota } from '@/lib/types-demo';
 
-type Coords = { lat: number; lng: number };
-type Filter = 'ALL' | 'FOOD' | 'FIRIN' | 'CLOTHING';
-type ViewMode = 'list' | 'map';
-
-const FILTERS: { key: Filter; label: string }[] = [
-  { key: 'ALL', label: 'Tümü' },
-  { key: 'FOOD', label: 'Yemek' },
-  { key: 'FIRIN', label: 'Fırın' },
-  { key: 'CLOTHING', label: 'Giyim' },
-];
-
-const LOCATION_TIMEOUT_MS = 5000;
-type LocationResult = { coords: Coords | null; reason: 'denied' | 'unavailable' | null };
-
-/** Konum alır; alamazsa nedenini söyler (liste mesafesiz gösterilir). Asla sonsuza kadar beklemez. */
-async function getCoords(): Promise<LocationResult> {
-  try {
-    const perm = await Location.requestForegroundPermissionsAsync();
-    if (perm.status !== 'granted') return { coords: null, reason: 'denied' };
-    const last = await Location.getLastKnownPositionAsync({ maxAge: 10 * 60_000 });
-    if (last) return { coords: { lat: last.coords.latitude, lng: last.coords.longitude }, reason: null };
-    const pos = await Promise.race([
-      Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }),
-      new Promise<null>((resolve) => setTimeout(() => resolve(null), LOCATION_TIMEOUT_MS)),
-    ]);
-    return pos
-      ? { coords: { lat: pos.coords.latitude, lng: pos.coords.longitude }, reason: null }
-      : { coords: null, reason: 'unavailable' };
-  } catch {
-    return { coords: null, reason: 'unavailable' };
-  }
-}
-
-function matches(b: BusinessX, f: Filter, diet: DietTag | null, openOnly: boolean, lastHour: boolean): boolean {
-  if (f === 'FOOD' && b.category !== 'FOOD') return false;
-  if (f === 'FIRIN' && kindOf(b) !== 'FIRIN') return false;
-  if (f === 'CLOTHING' && b.category !== 'CLOTHING') return false;
-  if (diet && !businessDietTags(b).includes(diet)) return false;
-  if (openOnly && !isOpenNow(b)) return false;
-  if (lastHour && statusOf(b) !== 'DISCOUNT') return false;
-  return true;
-}
-
-type Row =
-  | { k: 'greet' }
-  | { k: 'chips' }
-  | { k: 'label' }
-  | { k: 'biz'; b: BusinessX };
+type Tile = { key: string; label: string; color: string; href: string; count: number };
 
 export default function Home() {
   const { user, token } = useAuth();
   const ready = useOnboardingGate();
   const { simpleMode } = useA11y();
-  const reduceMotion = useReducedMotion();
-  const insets = useSafeAreaInsets();
   const [unread, setUnread] = useState(0);
   const [items, setItems] = useState<BusinessX[] | null>(null);
   const [error, setError] = useState<{ text: string; offline: boolean } | null>(null);
   const [refreshing, setRefreshing] = useState(false);
-  const [filterPref, setFilter] = useState<Filter>('ALL');
-  const [dietPref, setDiet] = useState<DietTag | null>(null);
-  const [openPref, setOpenOnly] = useState(false);
-  const [lastHourPref, setLastHour] = useState(false);
-  const [sheetOpen, setSheetOpen] = useState(false);
-  const [userCoords, setUserCoords] = useState<Coords | null>(null);
-  const [viewPref, setView] = useState<ViewMode>('list');
-  const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [locReason, setLocReason] = useState<'denied' | 'unavailable' | null>(null);
   const [quota, setQuota] = useState<Quota | null>(null);
   const [impact, setImpact] = useState<ImpactSummary | null>(null);
-  const triedRef = useRef(false);
-  const coordsRef = useRef<Coords | null>(null);
-
-  // Sade mod: filtre/harita yok.
-  const filter: Filter = simpleMode ? 'ALL' : filterPref;
-  const diet = simpleMode ? null : dietPref;
-  const openOnly = simpleMode ? false : openPref;
-  const lastHour = simpleMode ? false : lastHourPref;
-  const view: ViewMode = simpleMode ? 'list' : viewPref;
 
   const beneficiary = isBeneficiary(user);
+  const role = user?.role;
 
-  const fetchList = useCallback(async (f: Filter, d: DietTag | null, refreshLocation: boolean) => {
-    const load = async (coords: Coords | null) => {
-      const list = await listBusinesses({
-        category: f === 'FOOD' ? 'FOOD' : f === 'CLOTHING' ? 'CLOTHING' : undefined,
-        kind: f === 'FIRIN' ? 'FIRIN' : undefined,
-        diet: d ?? undefined,
-        ...coords,
-      });
-      setItems(list);
-      setError(null);
-    };
+  const load = useCallback(async () => {
     try {
-      // Önce konumu beklemeden listeyi göster; koordinat gelince mesafeli olarak yenile.
-      await load(coordsRef.current);
-      if (refreshLocation || (!coordsRef.current && !triedRef.current)) {
-        triedRef.current = true;
-        const { coords: c, reason } = await getCoords();
-        coordsRef.current = c;
-        setUserCoords(c);
-        setLocReason(reason);
-        if (c) await load(c);
-      }
+      setItems(await listBusinesses());
+      setError(null);
     } catch (e) {
       setError({ text: errorMessage(e, 'Bağlantı hatası'), offline: isNetworkError(e) });
     }
   }, []);
 
-  // Ekran her odaklandığında listeyi yenile.
   useFocusEffect(
     useCallback(() => {
-      void fetchList(filter, diet, false);
-    }, [fetchList, filter, diet]),
+      void load();
+    }, [load]),
   );
 
   // Demo saati açıksa geri sayımlar sunucuyla uyumlu olsun.
@@ -175,27 +78,21 @@ export default function Home() {
 
   const onRefresh = () => {
     setRefreshing(true);
-    fetchList(filter, diet, true).finally(() => setRefreshing(false));
+    load().finally(() => setRefreshing(false));
   };
 
-  const visible = useMemo(
-    () => (items ?? []).filter((b) => matches(b, filter, diet, openOnly, lastHour)),
-    [items, filter, diet, openOnly, lastHour],
-  );
-  const extraCount = (diet ? 1 : 0) + (openOnly ? 1 : 0) + (lastHour ? 1 : 0);
-  const filtersActive = filter !== 'ALL' || extraCount > 0;
-  const clearFilters = () => {
-    setFilter('ALL');
-    setDiet(null);
-    setOpenOnly(false);
-    setLastHour(false);
-  };
-
-  const rows = useMemo<Row[]>(() => {
-    const head: Row[] = simpleMode ? [{ k: 'greet' }, { k: 'label' }] : [{ k: 'greet' }, { k: 'chips' }, { k: 'label' }];
-    return error ? head.filter((r) => r.k === 'greet' || r.k === 'chips') : [...head, ...visible.map((b) => ({ k: 'biz' as const, b }))];
-  }, [simpleMode, error, visible]);
-  const stickyIdx = useMemo(() => (simpleMode ? undefined : [1]), [simpleMode]);
+  const counts = useMemo(() => {
+    const list = items ?? [];
+    return {
+      total: list.length,
+      open: list.filter(isOpenNow).length,
+      lastHour: list.filter((b) => statusOf(b) === 'DISCOUNT').length,
+      units: list.reduce((n, b) => n + Math.max(0, unitsOf(b)), 0),
+      food: list.filter((b) => b.category === 'FOOD').length,
+      firin: list.filter((b) => kindOf(b) === 'FIRIN').length,
+      clothing: list.filter((b) => b.category === 'CLOTHING').length,
+    };
+  }, [items]);
 
   if (!ready || (!items && !error)) return <ActivityIndicator style={{ marginTop: 48 }} color={Brand.primary} />;
 
@@ -211,12 +108,7 @@ export default function Home() {
 
   const headerRight = () => (
     <View style={styles.headerRight}>
-      <Pressable
-        style={styles.hBtn}
-        accessibilityRole="button"
-        accessibilityLabel="QR okut"
-        onPress={() => router.push('/tara')}
-      >
+      <Pressable style={styles.hBtn} accessibilityRole="button" accessibilityLabel="QR okut" onPress={() => router.push('/tara')}>
         <View style={styles.qrPill}>
           <Text style={styles.qrText}>QR</Text>
         </View>
@@ -282,209 +174,108 @@ export default function Home() {
         {firstName ? `Merhaba ${firstName}` : 'Hoş geldin'}
       </Text>
       {pill}
-      {locReason && (
-        <View style={styles.locBox}>
-          <Text style={styles.note}>
-            {locReason === 'denied'
-              ? 'Konum izni verilmedi; mesafeleri gösteremiyoruz. İznini ayarlardan açabilirsin.'
-              : 'Konum alınamadı; mesafeleri gösteremiyoruz.'}
-          </Text>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={locReason === 'denied' ? 'Ayarları aç' : 'Konumu yeniden dene'}
-            onPress={() => (locReason === 'denied' ? Linking.openSettings() : onRefresh())}
-            style={styles.locBtn}
-          >
-            <Text style={styles.locBtnText}>{locReason === 'denied' ? 'Ayarları aç' : 'Yeniden dene'}</Text>
-          </Pressable>
-        </View>
-      )}
     </View>
   );
 
-  const chips = (
-    <View style={styles.chipBar}>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipRow}>
-        {FILTERS.map((f) => (
-          <FilterChip key={f.key} label={f.label} on={filter === f.key} onPress={() => setFilter(f.key)} />
-        ))}
-        <FilterChip
-          label={extraCount > 0 ? `Filtre · ${extraCount}` : 'Filtre'}
-          on={extraCount > 0}
-          onPress={() => setSheetOpen(true)}
-        />
-      </ScrollView>
-    </View>
-  );
+  const go = (href: string) => router.push(href as Href);
+  const ctaTitle = beneficiary ? 'Bana yakın askıları gör' : 'Askıları gör →';
 
-  const stateView = error ? (
-    <StateView
-      icon={error.offline ? '📡' : '⚠️'}
-      title={error.offline ? 'İnternet bağlantısı yok' : 'Liste yüklenemedi'}
-      text={error.offline ? 'Bağlantını kontrol edip yeniden dene.' : error.text}
-      action={{ label: 'Yeniden dene', onPress: onRefresh }}
-    />
-  ) : null;
+  const tiles: Tile[] = [
+    { key: 'yemek', label: 'Yemek', color: '#E8590C', href: '/noktalar?kategori=YEMEK', count: counts.food },
+    { key: 'firin', label: 'Fırın', color: '#B7791F', href: '/noktalar?kategori=FIRIN', count: counts.firin },
+    { key: 'giyim', label: 'Giyim', color: '#C92A5B', href: '/noktalar?kategori=GIYIM', count: counts.clothing },
+    { key: 'sonsaat', label: 'Son saat indirimli', color: '#F08C00', href: '/noktalar?filtre=sonsaat', count: counts.lastHour },
+    { key: 'acik', label: 'Şu an açık', color: Brand.leaf, href: '/noktalar?filtre=acik', count: counts.open },
+    { key: 'harita', label: 'Harita', color: Brand.ink, href: '/noktalar?gorunum=harita', count: counts.total },
+  ];
 
-  const sheet = (
-    <Modal
-      visible={sheetOpen}
-      transparent
-      animationType={reduceMotion ? 'none' : 'slide'}
-      onRequestClose={() => setSheetOpen(false)}
-    >
-      <Pressable
-        style={styles.backdrop}
-        onPress={() => setSheetOpen(false)}
-        accessibilityRole="button"
-        accessibilityLabel="Filtreleri kapat"
-      />
-      <View style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, 12) + 8 }]} accessibilityViewIsModal>
-        <View style={styles.sheetHead}>
-          <Text style={styles.sheetTitle} accessibilityRole="header">
-            Filtre
-          </Text>
-          {(extraCount > 0 || filter !== 'ALL') && (
-            <Pressable accessibilityRole="button" accessibilityLabel="Filtreleri temizle" onPress={clearFilters} style={styles.clearBtn}>
-              <Text style={styles.clearText}>Temizle</Text>
-            </Pressable>
-          )}
-        </View>
-        <Text style={styles.sheetLabel}>Beslenme</Text>
-        <View style={styles.wrap}>
-          {DIET_TAGS.map((d) => (
-            <FilterChip key={d} label={dietLabel(d)} on={dietPref === d} onPress={() => setDiet(dietPref === d ? null : d)} />
-          ))}
-        </View>
-        <Text style={styles.sheetLabel}>Durum</Text>
-        <View style={styles.wrap}>
-          <FilterChip label="Şu an açık" on={openPref} onPress={() => setOpenOnly((v) => !v)} />
-          <FilterChip label="Son saat indirimli" on={lastHourPref} onPress={() => setLastHour((v) => !v)} />
-        </View>
-        <Text style={styles.sheetLabel}>Görünüm</Text>
-        <View style={styles.seg}>
-          {(['list', 'map'] as const).map((v) => (
-            <Pressable
-              key={v}
-              accessibilityRole="tab"
-              accessibilityLabel={v === 'list' ? 'Liste görünümü' : 'Harita görünümü'}
-              accessibilityState={{ selected: viewPref === v }}
-              onPress={() => setView(v)}
-              style={[styles.segItem, viewPref === v && styles.segOn]}
-            >
-              <Text style={[styles.chipText, viewPref === v && { color: '#fff' }]}>{v === 'list' ? 'Liste' : 'Harita'}</Text>
-            </Pressable>
-          ))}
-        </View>
-        <View style={{ marginTop: 16 }}>
-          <PrimaryButton title={`${visible.length} askıyı göster`} onPress={() => setSheetOpen(false)} />
-        </View>
-      </View>
-    </Modal>
-  );
+  const actions: { key: string; label: string; href: string }[] = [{ key: 'qr', label: 'QR okut', href: '/tara' }];
+  if (role === 'DONOR' || role === 'CORPORATE') actions.push({ key: 'bagis', label: 'Bağışlarım', href: '/bagislarim' });
+  if (role === 'BUSINESS_OWNER' || role === 'CASHIER') actions.push({ key: 'isletme', label: 'İşletme modu', href: '/isletme' });
+  if (role === 'ADMIN') actions.push({ key: 'admin', label: 'Yönetim', href: '/admin' });
 
-  const floatStyle = [styles.floatPill, { bottom: Math.max(insets.bottom, 12) + 12 }];
-
-  if (view === 'map') {
+  if (simpleMode) {
     return (
-      <View style={{ flex: 1 }}>
+      <ScrollView
+        contentInsetAdjustmentBehavior="automatic"
+        contentContainerStyle={styles.scroll}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
+      >
         <Stack.Screen options={{ headerRight }} />
-        {chips}
-        {stateView ?? <BusinessMap items={visible} center={userCoords} selectedId={selectedId} onSelect={setSelectedId} />}
-        <PressableScale
-          accessibilityRole="button"
-          accessibilityLabel="Liste görünümüne geç"
-          onPress={() => setView('list')}
-          style={floatStyle}
-        >
-          <Text style={styles.floatText}>Liste</Text>
-        </PressableScale>
-        {sheet}
-      </View>
+        {greet}
+        <PrimaryButton title={beneficiary ? 'Bana yakın askıları gör' : 'Askıları gör'} onPress={() => go('/noktalar')} />
+      </ScrollView>
     );
   }
 
   return (
-    <View style={{ flex: 1 }}>
-      <Stack.Screen options={{ headerRight }} />
-      <FlatList
-        contentInsetAdjustmentBehavior="automatic"
-        contentContainerStyle={[styles.list, !simpleMode && { paddingBottom: 96 }]}
-        data={rows}
-        keyExtractor={(r) => (r.k === 'biz' ? r.b.id : r.k)}
-        stickyHeaderIndices={stickyIdx}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
-        ListFooterComponent={
-          <>{stateView ??
-          (visible.length === 0 ? (
-            filtersActive ? (
-              <StateView
-                icon="🔍"
-                title="Bu filtreyle askı yok"
-                text="Filtreleri kaldırınca yakındaki diğer noktalar görünür."
-                action={{ label: 'Filtreleri temizle', onPress: clearFilters }}
-              />
-            ) : (
-              <StateView
-                icon="🧺"
-                title="Yakında şu an askı yok"
-                text="Askılar gün içinde değişir. Biraz sonra yeniden bak ya da sen ilk askıyı bırak."
-                action={{ label: 'Yenile', onPress: onRefresh }}
-                secondary={{ label: 'Nasıl çalışır?', onPress: () => router.push('/explore') }}
-              />
-            )
-          ) : null)}</>
-        }
-        renderItem={({ item: r }) => {
-          if (r.k === 'greet') return greet;
-          if (r.k === 'chips') return chips;
-          if (r.k === 'label')
-            return simpleMode ? (
-              <Text style={styles.simpleTitle}>Yakınımdaki askılar</Text>
-            ) : (
-              <Text style={styles.sectionLabel} accessibilityRole="header">
-                Yakınındaki askılar · {visible.length}
-              </Text>
-            );
-          return <View style={styles.rowGap}>{simpleMode ? <BigBusinessButton b={r.b} /> : <BusinessCard b={r.b} />}</View>;
-        }}
-      />
-      {!simpleMode && !error && (
-        <PressableScale
-          accessibilityRole="button"
-          accessibilityLabel="Harita görünümüne geç"
-          onPress={() => setView('map')}
-          style={floatStyle}
-        >
-          <Text style={styles.floatText}>Harita</Text>
-        </PressableScale>
-      )}
-      {sheet}
-    </View>
-  );
-}
-
-/** Sade mod: büyük, tek satırlık dokunma hedefi. */
-function BigBusinessButton({ b }: { b: BusinessX }) {
-  const dimmed = isDimmed(b);
-  return (
-    <PressableScale
-      accessibilityRole="button"
-      accessibilityLabel={`${b.name}, ${metaLine(b)}`}
-      onPress={() => router.push(`/nokta/${b.id}`)}
-      style={[styles.big, dimmed && { opacity: 0.55 }]}
+    <ScrollView
+      contentInsetAdjustmentBehavior="automatic"
+      contentContainerStyle={styles.scroll}
+      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
     >
-      <Text style={styles.bigName}>{b.name}</Text>
-      <Text style={styles.bigMeta}>{dimmed ? nextOpenLine(b) : metaLine(b)}</Text>
-    </PressableScale>
+      <Stack.Screen options={{ headerRight }} />
+      {greet}
+
+      {error ? (
+        <StateView
+          icon={error.offline ? '📡' : '⚠️'}
+          title={error.offline ? 'İnternet bağlantısı yok' : 'Askılar yüklenemedi'}
+          text={error.offline ? 'Bağlantını kontrol edip yeniden dene.' : error.text}
+          action={{ label: 'Yeniden dene', onPress: onRefresh }}
+        />
+      ) : (
+        <>
+          <View style={styles.summary}>
+            <Text style={styles.summaryTitle} accessibilityRole="header">
+              Yakınımdaki askılar
+            </Text>
+            <Text style={styles.summaryLine}>
+              {counts.total} nokta · {counts.open} şu an açık · {counts.lastHour} son saat indirimli · {counts.units} askı
+            </Text>
+            <PrimaryButton title={ctaTitle} onPress={() => go('/noktalar')} />
+          </View>
+
+          <View style={styles.grid}>
+            {tiles.map((t) => (
+              <PressableScale
+                key={t.key}
+                accessibilityRole="button"
+                accessibilityLabel={`${t.label}, ${t.count} nokta`}
+                onPress={() => go(t.href)}
+                style={styles.tile}
+              >
+                <View style={[styles.swatch, { backgroundColor: t.color }]} />
+                <Text style={styles.tileLabel}>{t.label}</Text>
+                <Text style={styles.tileCount}>{t.count}</Text>
+              </PressableScale>
+            ))}
+          </View>
+        </>
+      )}
+
+      <View style={styles.actions}>
+        {actions.map((a) => (
+          <PressableScale
+            key={a.key}
+            accessibilityRole="button"
+            accessibilityLabel={a.label}
+            onPress={() => go(a.href)}
+            style={styles.action}
+          >
+            <Text style={styles.actionText}>{a.label}</Text>
+          </PressableScale>
+        ))}
+      </View>
+
+      <Pressable accessibilityRole="link" accessibilityLabel="Nasıl çalışır?" onPress={() => router.push('/explore')} style={styles.how}>
+        <Text style={styles.howText}>Nasıl çalışır?</Text>
+      </Pressable>
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  simpleTitle: { fontSize: 22, fontWeight: '800', color: Brand.ink, marginTop: 12, marginBottom: 6 },
-  big: { minHeight: 88, backgroundColor: '#fff', borderRadius: 20, borderWidth: 2, borderColor: Brand.primary, padding: 18, justifyContent: 'center', gap: 4 },
-  bigName: { fontSize: 20, fontWeight: '800', color: Brand.ink },
-  bigMeta: { fontSize: 15, color: Brand.muted },
   headerRight: { flexDirection: 'row', alignItems: 'center' },
   hBtn: { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
   qrPill: { backgroundColor: Brand.ink, borderRadius: 999, paddingHorizontal: 12, height: 32, justifyContent: 'center' },
@@ -494,31 +285,22 @@ const styles = StyleSheet.create({
   avatarText: { color: '#fff', fontWeight: '800', fontSize: 13 },
   dot: { position: 'absolute', top: 2, right: 0, minWidth: 18, height: 18, borderRadius: 9, backgroundColor: '#c92a2a', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4, borderWidth: 1.5, borderColor: '#fff' },
   dotText: { color: '#fff', fontSize: 10, fontWeight: '800' },
-  list: { paddingHorizontal: 16, paddingBottom: 16 },
-  rowGap: { paddingBottom: 8 },
-  greet: { paddingTop: 4, paddingBottom: 6, gap: 6, alignItems: 'flex-start' },
-  greetTitle: { fontSize: 20, fontWeight: '800', color: Brand.ink },
+  scroll: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 32, gap: 16 },
+  greet: { gap: 8, alignItems: 'flex-start' },
+  greetTitle: { fontSize: 24, fontWeight: '800', color: Brand.ink },
   pill: { borderWidth: 1, borderColor: Brand.leaf, borderRadius: 999, paddingHorizontal: 12, minHeight: 32, justifyContent: 'center', backgroundColor: '#fff' },
   pillText: { fontSize: 13, fontWeight: '700', color: Brand.leaf },
-  chipBar: { backgroundColor: Brand.cream, marginHorizontal: -16, paddingHorizontal: 16, paddingVertical: 4 },
-  chipRow: { gap: 8, paddingRight: 8 },
-  sectionLabel: { fontSize: 14, fontWeight: '700', color: Brand.muted, marginTop: 6, marginBottom: 6 },
-  floatPill: { position: 'absolute', alignSelf: 'center', backgroundColor: Brand.ink, borderRadius: 999, minHeight: 48, paddingHorizontal: 28, justifyContent: 'center', shadowColor: '#000', shadowOpacity: 0.25, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: 6 },
-  floatText: { color: '#fff', fontWeight: '800', fontSize: 15 },
-  backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.4)' },
-  sheet: { backgroundColor: Brand.cream, borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingHorizontal: 20, paddingTop: 16, gap: 8 },
-  sheetHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  sheetTitle: { fontSize: 20, fontWeight: '800', color: Brand.ink },
-  clearBtn: { minHeight: 44, minWidth: 44, justifyContent: 'center', alignItems: 'flex-end' },
-  clearText: { color: Brand.primary, fontWeight: '700', fontSize: 15 },
-  sheetLabel: { fontSize: 13, fontWeight: '700', color: Brand.muted, marginTop: 6 },
-  wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  seg: { flexDirection: 'row', alignSelf: 'flex-start', borderWidth: 1, borderColor: '#ddd', borderRadius: 999, overflow: 'hidden' },
-  segItem: { minHeight: 44, paddingHorizontal: 22, justifyContent: 'center', backgroundColor: '#fff' },
-  segOn: { backgroundColor: Brand.ink },
-  chipText: { fontSize: 14, fontWeight: '600', color: Brand.ink },
-  note: { fontSize: 13, color: Brand.muted, flex: 1 },
-  locBox: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#FFF7ED', borderRadius: 12, padding: 10, marginTop: 2, alignSelf: 'stretch' },
-  locBtn: { minHeight: 44, paddingHorizontal: 14, justifyContent: 'center', borderRadius: 999, backgroundColor: Brand.primary },
-  locBtnText: { color: '#fff', fontWeight: '700', fontSize: 13 },
+  summary: { backgroundColor: '#fff', borderRadius: 20, borderWidth: 2, borderColor: Brand.primary, padding: 18, gap: 12 },
+  summaryTitle: { fontSize: 20, fontWeight: '800', color: Brand.ink },
+  summaryLine: { fontSize: 15, lineHeight: 22, color: Brand.muted },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
+  tile: { flexBasis: '47%', flexGrow: 1, minHeight: 96, backgroundColor: '#fff', borderRadius: 16, borderWidth: 1, borderColor: '#eee', padding: 14, gap: 6, justifyContent: 'space-between' },
+  swatch: { width: 20, height: 20, borderRadius: 6 },
+  tileLabel: { fontSize: 15, fontWeight: '700', color: Brand.ink },
+  tileCount: { fontSize: 13, fontWeight: '600', color: Brand.muted },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  action: { minHeight: 48, paddingHorizontal: 20, justifyContent: 'center', borderRadius: 999, borderWidth: 1.5, borderColor: Brand.ink, backgroundColor: '#fff' },
+  actionText: { fontSize: 15, fontWeight: '700', color: Brand.ink },
+  how: { minHeight: 44, alignSelf: 'center', justifyContent: 'center', paddingHorizontal: 12 },
+  howText: { fontSize: 14, fontWeight: '600', color: Brand.primary, textDecorationLine: 'underline' },
 });

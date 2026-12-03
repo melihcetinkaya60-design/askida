@@ -41,7 +41,7 @@ export function BeneficiaryAccount({ token }: { token: string }) {
           label="Kasada göstereceğim kod / QR kart"
           onPress={() => router.push((hold ? { pathname: '/qr-kart', params: { code: hold.code } } : '/qr-kart') as unknown as Href)}
         />
-        <ListRow label="En yakın açık askılar" href="/" />
+        <ListRow label="En yakın açık askılar" href="/noktalar?filtre=acik" />
       </Group>
     </>
   );

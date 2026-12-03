@@ -2,6 +2,12 @@
 
 Projede yapılan her değişiklik en yeni üstte olacak şekilde buraya yazılır. Saatler İstanbul saatidir.
 
+## 3 Aralık 2026
+
+### 10:10 · Ana sayfa başlangıç paneline dönüştü
+- İşletme kartları ana sayfadan kaldırıldı; yeni **"Yakınımdaki askılar"** ekranına taşındı (filtreler, liste/harita, pin seçimi, ihtiyaç sahibi davranışları aynen).
+- Ana sayfa: selamlama ve etki satırı, "Yakınımdaki askılar" özet kartı (nokta, şu an açık, son saat, askı sayıları) ve "Askıları gör →", kategori kutucukları (Yemek, Fırın, Giyim, Son saat indirimli, Şu an açık, Harita — her biri listeyi o filtreyle açar), role göre kısayollar (QR okut, Bağışlarım, İşletme modu, Yönetim).
+
 ## 1 Aralık 2026
 
 ### 15:35 · Haritada dükkan seçimi ve konum seçici
