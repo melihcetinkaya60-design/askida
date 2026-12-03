@@ -17,6 +17,7 @@ import { Brand } from '@/constants/theme';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { firstIssue } from '@/lib/forms';
+import { isMfaChallenge, pushVerify, type MfaChallengeResponse } from '@/lib/mfa';
 
 type Tab = 'email' | 'phone';
 const RESEND_SECONDS = 60;
@@ -58,18 +59,25 @@ function EmailForm({ onDone }: { onDone: (r: AuthResponse) => Promise<void> }) {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [regPhone, setRegPhone] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   async function submit() {
     const parsed = register
-      ? registerSchema.safeParse({ name, email, password })
+      ? registerSchema.safeParse({ name, email, password, phone: regPhone })
       : loginSchema.safeParse({ email, password });
     if (!parsed.success) return setError(firstIssue(parsed.error));
     setBusy(true);
     setError(null);
     try {
-      await onDone(await post<AuthResponse>(register ? '/auth/register' : '/auth/login', parsed.data));
+      const resp = await post<AuthResponse | MfaChallengeResponse>(register ? '/auth/register' : '/auth/login', parsed.data);
+      if (isMfaChallenge(resp)) {
+        pushVerify(resp, register ? 'REGISTER' : 'LOGIN');
+        setBusy(false);
+        return;
+      }
+      await onDone(resp);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'İşlem başarısız');
       setBusy(false);
@@ -80,6 +88,7 @@ function EmailForm({ onDone }: { onDone: (r: AuthResponse) => Promise<void> }) {
     <View style={{ gap: 14 }}>
       {register && <Field label="Ad soyad" value={name} onChangeText={setName} autoComplete="name" textContentType="name" />}
       <Field label="E-posta" value={email} onChangeText={setEmail} autoCapitalize="none" autoCorrect={false} keyboardType="email-address" autoComplete="email" textContentType="emailAddress" />
+      {register && <Field label="Telefon (SMS ile doğrulanacak)" value={regPhone} onChangeText={setRegPhone} placeholder="5XX XXX XX XX" keyboardType="phone-pad" autoComplete="tel" textContentType="telephoneNumber" />}
       <Field label={register ? 'Şifre (en az 8 karakter)' : 'Şifre'} value={password} onChangeText={setPassword} secureTextEntry autoCapitalize="none" autoComplete={register ? 'new-password' : 'password'} textContentType={register ? 'newPassword' : 'password'} />
       <ErrorText>{error}</ErrorText>
       <Button title={register ? 'Kayıt ol' : 'Giriş yap'} onPress={submit} busy={busy} />

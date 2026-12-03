@@ -7,6 +7,7 @@ import { Text } from 'react-native';
 import { firstIssue } from '@/lib/forms';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
+import { isMfaChallenge, pushVerify, type MfaChallengeResponse } from '@/lib/mfa';
 
 export default function IsletmeGiris() {
   const { signIn } = useAuth();
@@ -21,7 +22,11 @@ export default function IsletmeGiris() {
     setBusy(true);
     setError(null);
     try {
-      const resp = await api<AuthResponse>('/auth/login', { method: 'POST', body: JSON.stringify(parsed.data) });
+      const resp = await api<AuthResponse | MfaChallengeResponse>('/auth/login', { method: 'POST', body: JSON.stringify(parsed.data) });
+      if (isMfaChallenge(resp)) {
+        pushVerify(resp, 'LOGIN');
+        return;
+      }
       await signIn(resp);
       router.dismissAll();
       router.replace('/hesabim');

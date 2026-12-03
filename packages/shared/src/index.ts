@@ -81,13 +81,6 @@ export function isValidTcKimlik(tc: string): boolean {
 
 // ---- API sözleşmeleri (web, mobil ve backend aynı şemayı kullanır) ----
 
-export const registerSchema = z.object({
-  name: z.string().trim().min(2).max(80),
-  email: z.string().trim().toLowerCase().email(),
-  password: z.string().min(8).max(128),
-});
-export type RegisterInput = z.infer<typeof registerSchema>;
-
 export const loginSchema = z.object({
   email: z.string().trim().toLowerCase().email(),
   password: z.string().min(1).max(128),
@@ -96,12 +89,16 @@ export type LoginInput = z.infer<typeof loginSchema>;
 
 // ---- Giriş / kayıt sözleşmesi (API ↔ web ↔ mobil) ----
 //
-// POST /auth/register          registerSchema           → AuthResponse (201)
-// POST /auth/login             loginSchema              → AuthResponse
+// POST /auth/register          registerSchema           → MfaChallengeResponse (201, token yok)
+// POST /auth/login             loginSchema              → AuthResponse | MfaChallengeResponse (mfaRequired)
+// POST /auth/verify            verifySchema             → AuthResponse (400 hatalı · 410 süresi doldu · 429 çok deneme)
+// POST /auth/resend            resendSchema             → MfaChallengeResponse (60 sn kuralı, aynı challengeId)
+// GET  /me/security            (Bearer)                 → SecurityInfo
+// POST /me/2fa                 setTwoFactorSchema       → SecurityInfo | MfaChallengeResponse (kapatırken)
 // POST /auth/otp/request       otpRequestSchema         → OtpRequestResponse
 // POST /auth/otp/verify        otpVerifySchema          → AuthResponse
 // POST /auth/social            socialLoginSchema        → AuthResponse
-// POST /auth/business/register businessRegisterSchema   → AuthResponse (201, rol BUSINESS_OWNER)
+// POST /auth/business/register businessRegisterSchema   → MfaChallengeResponse (201, rol BUSINESS_OWNER, token doğrulamadan sonra)
 // GET  /auth/me                (Bearer)                 → AuthUser
 // Hata gövdesi her zaman { error: string } (Türkçe, kullanıcıya gösterilebilir).
 
@@ -122,6 +119,53 @@ const phoneField = z.string().transform((v, ctx) => {
   }
   return p;
 });
+
+export const registerSchema = z.object({
+  name: z.string().trim().min(2).max(80),
+  email: z.string().trim().toLowerCase().email(),
+  password: z.string().min(8).max(128),
+  phone: phoneField,
+});
+export type RegisterInput = z.input<typeof registerSchema>;
+
+/** Kayıt / giriş / 2FA kapatma sonrası SMS kodu beklenen durum. */
+export type MfaChallengeResponse = {
+  /** Giriş yanıtında true (kayıt yanıtında da gönderilir); `isMfaChallenge` ile ayırt edilir. */
+  mfaRequired: true;
+  challengeId: string;
+  /** "+90 5•• ••• •• 67" */
+  phoneMasked: string;
+  /** Kodun geçerlilik süresi (saniye). */
+  expiresIn: number;
+  /** Yalnızca geliştirmede (SMS_PROVIDER=mock, production dışı). */
+  devCode?: string;
+};
+
+/** Giriş yanıtı AuthResponse mi MfaChallengeResponse mu? */
+export function isMfaChallenge(resp: unknown): resp is MfaChallengeResponse {
+  return typeof resp === "object" && resp !== null && (resp as { mfaRequired?: unknown }).mfaRequired === true
+    && typeof (resp as { challengeId?: unknown }).challengeId === "string";
+}
+
+export const verifySchema = z.object({
+  challengeId: z.string().uuid("Geçersiz doğrulama isteği"),
+  code: z.string().regex(/^\d{6}$/, "6 haneli kodu girin"),
+});
+export type VerifyInput = z.infer<typeof verifySchema>;
+
+export const resendSchema = z.object({ challengeId: z.string().uuid("Geçersiz doğrulama isteği") });
+export type ResendInput = z.infer<typeof resendSchema>;
+
+export const setTwoFactorSchema = z.object({ enabled: z.boolean() });
+export type SetTwoFactorInput = z.infer<typeof setTwoFactorSchema>;
+
+/** GET /me/security */
+export type SecurityInfo = {
+  /** Maskeli ("+90 5•• ••• •• 67") ya da telefon yoksa null. */
+  phone: string | null;
+  phoneVerified: boolean;
+  twoFactorEnabled: boolean;
+};
 
 export const otpRequestSchema = z.object({ phone: phoneField });
 export type OtpRequestResponse = {
@@ -168,7 +212,7 @@ export const businessRegisterSchema = z.object({
     name: z.string().trim().min(2).max(80),
     email: z.string().trim().toLowerCase().email(),
     password: z.string().min(8).max(128),
-    phone: phoneField.optional(),
+    phone: phoneField,
   }),
   business: z.object({
     name: z.string().trim().min(2).max(100),
@@ -196,6 +240,10 @@ export type AuthUser = {
   businessActive?: boolean;
   /** Bağışta "hikâyem paylaşılabilir" kutusunun varsayılanı (Ayarlar > Gizlilik). */
   storyConsentDefault?: boolean;
+  /** Telefon SMS koduyla doğrulandı mı. */
+  phoneVerified: boolean;
+  /** Şifreyle girişte SMS ile ikinci adım açık mı. */
+  twoFactorEnabled: boolean;
 };
 export type AuthResponse = { token: string; user: AuthUser };
 

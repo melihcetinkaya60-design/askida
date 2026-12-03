@@ -1,11 +1,14 @@
 import type { FastifyInstance } from "fastify";
-import { changePasswordSchema, updateMeSchema, type LoginMethods } from "@askida/shared";
+import { changePasswordSchema, setTwoFactorSchema, updateMeSchema, type LoginMethods, type SecurityInfo } from "@askida/shared";
 import { prisma } from "../db.js";
 import { hashPassword, verifyPassword } from "../lib/password.js";
 import { createRateLimiter } from "../lib/memory.js";
 import { buildUserExport } from "../lib/user-export.js";
 import { now } from "../lib/clock.js";
-import { toAuthUser } from "./auth.js";
+import { issueChallenge } from "../lib/challenge.js";
+import { challengeDeps } from "../lib/challenge-store.js";
+import { maskPhone } from "../lib/sms-code.js";
+import { challengeBody, toAuthUser } from "./auth.js";
 
 // Şifre denemesi: kullanıcı başına 15 dakikada 5 (bellek içi).
 const passwordLimiter = createRateLimiter(5, 15 * 60 * 1000);
@@ -44,6 +47,52 @@ export async function accountRoutes(app: FastifyInstance) {
     await prisma.user.update({ where: { id: user.id }, data: { passwordHash: await hashPassword(body.data.next) } });
     req.log.info({ userId: user.id }, "şifre değiştirildi");
     return reply.code(204).send();
+  });
+
+  // İki adımlı doğrulama (SMS) durumu; telefon maskeli döner.
+  app.get("/me/security", { preHandler: app.authenticate }, async (req, reply) => {
+    const u = await prisma.user.findUnique({
+      where: { id: req.user.sub },
+      select: { phone: true, phoneVerifiedAt: true, twoFactorEnabled: true },
+    });
+    if (!u) return reply.code(404).send({ error: "Kullanıcı bulunamadı" });
+    const res: SecurityInfo = {
+      phone: u.phone ? maskPhone(u.phone) : null,
+      phoneVerified: !!u.phoneVerifiedAt,
+      twoFactorEnabled: u.twoFactorEnabled,
+    };
+    return res;
+  });
+
+  // Açmak için telefon doğrulanmış olmalı; kapatmak SMS kodu ister (yanıttaki challengeId → POST /auth/verify).
+  app.post("/me/2fa", { preHandler: app.authenticate }, async (req, reply) => {
+    const body = setTwoFactorSchema.safeParse(req.body);
+    if (!body.success) return reply.code(400).send({ error: "Geçersiz bilgi" });
+    const u = await prisma.user.findUnique({ where: { id: req.user.sub } });
+    if (!u) return reply.code(404).send({ error: "Kullanıcı bulunamadı" });
+    const info = (twoFactorEnabled: boolean): SecurityInfo => ({
+      phone: u.phone ? maskPhone(u.phone) : null,
+      phoneVerified: !!u.phoneVerifiedAt,
+      twoFactorEnabled,
+    });
+
+    if (body.data.enabled) {
+      if (!u.phone || !u.phoneVerifiedAt) {
+        return reply.code(409).send({ error: "İki adımlı doğrulama için önce telefon numaranızı doğrulamalısınız" });
+      }
+      if (!u.twoFactorEnabled) await prisma.user.update({ where: { id: u.id }, data: { twoFactorEnabled: true } });
+      return info(true);
+    }
+    if (!u.twoFactorEnabled) return info(false);
+    // Doğrulanmış telefon yoksa SMS gönderilemez; doğrudan kapat.
+    if (!u.phone || !u.phoneVerifiedAt) {
+      await prisma.user.update({ where: { id: u.id }, data: { twoFactorEnabled: false } });
+      return info(false);
+    }
+    const issued = await issueChallenge(challengeDeps, { userId: u.id, purpose: "DISABLE_2FA", phone: u.phone });
+    if (!issued.ok) return reply.code(issued.status).send({ error: issued.error });
+    req.log.info({ userId: u.id, phone: maskPhone(u.phone) }, "2FA kapatma kodu gönderildi");
+    return challengeBody(issued);
   });
 
   app.get("/me/login-methods", { preHandler: app.authenticate }, async (req, reply) => {

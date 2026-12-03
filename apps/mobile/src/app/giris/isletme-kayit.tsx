@@ -1,21 +1,20 @@
 import { useState } from 'react';
 import { Text } from 'react-native';
-import { router } from 'expo-router';
 import {
   CATEGORIES,
   CATEGORY_LABELS,
   PILOT_DISTRICTS,
   businessRegisterSchema,
-  type AuthResponse,
   type BusinessRegisterInput,
+  normalizeTrPhone,
   type Category,
 } from '@askida/shared';
 
 import { LocationPicker, type Coords } from '@/components/location-picker';
-import { Button, Chips, ErrorText, Field, FormScreen, SectionTitle, formStyles } from '@/components/form';
+import { Button, Chips, ErrorText, Field, FormScreen, SectionTitle } from '@/components/form';
 import { Brand } from '@/constants/theme';
 import { api } from '@/lib/api';
-import { useAuth } from '@/lib/auth';
+import { isMfaChallenge, pushVerify, type MfaChallengeResponse } from '@/lib/mfa';
 import { firstIssue } from '@/lib/forms';
 
 const CATEGORY_OPTIONS = CATEGORIES.map((c) => ({ key: c, label: CATEGORY_LABELS[c] }));
@@ -28,7 +27,6 @@ function trToKurus(v: string): number {
 }
 
 export default function IsletmeKayit() {
-  const { signIn } = useAuth();
   const [ownerName, setOwnerName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -42,9 +40,10 @@ export default function IsletmeKayit() {
   const [coords, setCoords] = useState<Coords | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [submitted, setSubmitted] = useState(false);
 
   async function submit() {
+    const normPhone = normalizeTrPhone(phone);
+    if (!normPhone) return setError('Geçerli bir cep telefonu girin (5XX XXX XX XX)');
     if (!category) return setError('Kategori seçin');
     if (!district) return setError('İlçe seçin');
     const price = trToKurus(unitPrice);
@@ -52,7 +51,7 @@ export default function IsletmeKayit() {
     // Konum alınmadıysa seçilen ilçenin merkezi kullanılır.
     const pos = coords ?? PILOT_DISTRICTS[district];
     const payload: BusinessRegisterInput = {
-      owner: { name: ownerName, email, password, ...(phone.trim() ? { phone } : {}) },
+      owner: { name: ownerName, email, password, phone: normPhone },
       business: { name: bizName, taxNumber, category, district, address, lat: pos.lat, lng: pos.lng, unitPriceKurus: price },
     };
     const parsed = businessRegisterSchema.safeParse(payload);
@@ -60,31 +59,14 @@ export default function IsletmeKayit() {
     setBusy(true);
     setError(null);
     try {
-      const resp = await api<AuthResponse>('/auth/business/register', { method: 'POST', body: JSON.stringify(parsed.data) });
-      await signIn(resp);
-      setSubmitted(true);
+      const resp = await api<MfaChallengeResponse>('/auth/business/register', { method: 'POST', body: JSON.stringify(parsed.data) });
+      if (!isMfaChallenge(resp)) throw new Error('Beklenmeyen yanıt');
+      pushVerify(resp, 'REGISTER');
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Başvuru gönderilemedi');
     } finally {
       setBusy(false);
     }
-  }
-
-  if (submitted) {
-    return (
-      <FormScreen>
-        <Text style={{ fontSize: 48, textAlign: 'center' }}>✅</Text>
-        <Text style={[formStyles.title, { textAlign: 'center' }]}>Başvurunuz alındı</Text>
-        <Text style={[formStyles.text, { textAlign: 'center' }]}>Başvurunuz alındı. Onaylandığında işletmeniz haritada görünecek.</Text>
-        <Button
-          title="Hesabıma git"
-          onPress={() => {
-            router.dismissAll();
-            router.replace('/hesabim');
-          }}
-        />
-      </FormScreen>
-    );
   }
 
   return (
@@ -93,7 +75,7 @@ export default function IsletmeKayit() {
       <Field label="Ad soyad" value={ownerName} onChangeText={setOwnerName} autoComplete="name" textContentType="name" />
       <Field label="E-posta" value={email} onChangeText={setEmail} autoCapitalize="none" autoCorrect={false} keyboardType="email-address" autoComplete="email" textContentType="emailAddress" />
       <Field label="Şifre (en az 8 karakter)" value={password} onChangeText={setPassword} secureTextEntry autoCapitalize="none" autoComplete="new-password" textContentType="newPassword" />
-      <Field label="Telefon (isteğe bağlı)" value={phone} onChangeText={setPhone} placeholder="5XX XXX XX XX" keyboardType="phone-pad" autoComplete="tel" />
+      <Field label="Telefon (SMS ile doğrulanacak)" value={phone} onChangeText={setPhone} placeholder="5XX XXX XX XX" keyboardType="phone-pad" autoComplete="tel" />
 
       <SectionTitle>İşletme</SectionTitle>
       <Field label="İşletme adı" value={bizName} onChangeText={setBizName} />

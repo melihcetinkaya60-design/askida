@@ -4,6 +4,15 @@ Projede yapılan her değişiklik en yeni üstte olacak şekilde buraya yazılı
 
 ## 3 Aralık 2026
 
+### 14:55 · SMS ile hesap doğrulama ve iki adımlı giriş (2FA)
+Tasarım: [docs/ozellikler/iki-adimli-dogrulama-spec.md](ozellikler/iki-adimli-dogrulama-spec.md).
+- **Kayıt:** e-posta/şifre ile bağışçı ve işletme kaydında telefon zorunlu; hesap SMS koduyla doğrulanmadan açılmaz.
+- **Giriş:** şifre doğruysa SMS kodu istenir (yeni hesaplarda varsayılan açık); telefonla, Apple/Google ile ve demo panelinden girişte ek adım yok.
+- **Mobil ve web:** 6 kutulu kod ekranı (iPhone'da SMS'ten otomatik doldurma), 60 sn geri sayımlı tekrar gönder, geliştirme modunda kod ekranda; Ayarlar → Güvenlik / Hesabım → Güvenlik: telefon durumu ve 2FA aç/kapat (kapatmak için de kod).
+- **Güvenlik:** kod 5 dk geçerli, tek kullanımlık, 5 hatalı denemede kilit, 60 sn yeniden gönderme beklemesi, telefon başına saatte 5 SMS; yanlış şifrede SMS gönderilmez; telefon her yerde maskeli. API'de 72 otomatik test.
+- Gerçek SMS için sağlayıcı hesabı (Netgsm, İleti Merkezi vb.) gerekiyor; şimdilik geliştirme modu.
+- Tünel adresi Expo yeniden başlayınca değişebiliyor; güncel QR: `docs/ios/expo-go-tunel-qr.png`.
+
 ### 10:20 · Expo tüneli: uygulama her ağda çalışıyor
 - Expo artık tünel modunda (`@expo/ngrok`); telefon bilgisayara internet üzerinden ulaşıyor, aynı Wi-Fi gerekmiyor. Adres: `exp://c-melihcetinkaya-fyoj0d-mx77re0xkmfuzn62.on.expo.app` (QR: `docs/ios/expo-go-tunel-qr.png`).
 - API de aynı tünelden geçiyor: Metro'ya yalnızca geliştirmede çalışan `/api/*` yönlendirmesi eklendi; uygulama API adresini yüklendiği sunucudan kendisi buluyor (`EXPO_PUBLIC_API_URL=auto`).

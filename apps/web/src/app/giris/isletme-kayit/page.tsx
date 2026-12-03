@@ -1,23 +1,22 @@
 "use client";
 
-import Link from "next/link";
 import { useState } from "react";
 import {
   CATEGORIES,
   CATEGORY_LABELS,
   PILOT_DISTRICTS,
   businessRegisterSchema,
-  type AuthResponse,
   type Category,
 } from "@askida/shared";
 import { api } from "@/lib/api";
-import { useAuth } from "@/lib/auth";
 import { cardCls, inputCls, primaryBtn, validate } from "@/lib/authUi";
+import { isMfaChallenge, type MfaChallenge } from "@/lib/mfa";
+import { useGoVerify } from "@/lib/useAuthFlow";
 
 const districts = Object.keys(PILOT_DISTRICTS);
 
 export default function IsletmeKayitPage() {
-  const { signIn } = useAuth();
+  const goVerify = useGoVerify();
   const [f, setF] = useState({
     ownerName: "", email: "", password: "", phone: "",
     bizName: "", taxNumber: "", category: "FOOD" as Category, district: districts[0] ?? "", address: "", price: "",
@@ -27,7 +26,6 @@ export default function IsletmeKayitPage() {
   const [locBusy, setLocBusy] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const [done, setDone] = useState(false);
 
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
     setF((p) => ({ ...p, [k]: e.target.value }));
@@ -65,7 +63,7 @@ export default function IsletmeKayitPage() {
     const v = validate(businessRegisterSchema, {
       owner: {
         name: f.ownerName, email: f.email, password: f.password,
-        ...(f.phone.trim() ? { phone: f.phone } : {}),
+        phone: f.phone,
       },
       business: {
         name: f.bizName, taxNumber: f.taxNumber, category: f.category, district: f.district,
@@ -75,24 +73,14 @@ export default function IsletmeKayitPage() {
     if (!v.ok) return setError(v.error);
     setBusy(true);
     try {
-      signIn(await api<AuthResponse>("/auth/business/register", { method: "POST", body: JSON.stringify(v.data) }));
-      setDone(true);
+      const res = await api<MfaChallenge>("/auth/business/register", { method: "POST", body: JSON.stringify(v.data) });
+      if (!isMfaChallenge(res)) throw new Error("Beklenmeyen yanıt");
+      goVerify(res, "REGISTER", "/panel");
+      setBusy(false);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Kayıt yapılamadı");
       setBusy(false);
     }
-  }
-
-  if (done) {
-    return (
-      <section className="mx-auto max-w-sm px-5 py-16 text-center">
-        <div className={cardCls}>
-          <p className="text-4xl" aria-hidden>✅</p>
-          <p role="status" className="mt-3 font-semibold">Başvurunuz alındı. Onaylandığında işletmeniz haritada görünecek.</p>
-          <Link href="/panel" className={`${primaryBtn} mt-6 block`}>İşletme paneline git</Link>
-        </div>
-      </section>
-    );
   }
 
   const field = (id: keyof typeof f, label: string, props: React.InputHTMLAttributes<HTMLInputElement> = {}) => (
@@ -111,7 +99,7 @@ export default function IsletmeKayitPage() {
           {field("ownerName", "Ad soyad", { autoComplete: "name" })}
           {field("email", "E-posta", { type: "email", autoComplete: "email" })}
           {field("password", "Şifre (en az 8 karakter)", { type: "password", autoComplete: "new-password" })}
-          {field("phone", "Telefon (opsiyonel)", { type: "tel", placeholder: "5XX XXX XX XX", autoComplete: "tel" })}
+          {field("phone", "Telefon (SMS ile doğrulanır)", { type: "tel", placeholder: "5XX XXX XX XX", autoComplete: "tel" })}
         </fieldset>
 
         <fieldset className={`${cardCls} space-y-4`}>

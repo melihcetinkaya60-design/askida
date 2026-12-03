@@ -7,12 +7,18 @@ import { formatTRY, type CertificatePublic, type ReservationItem } from "@askida
 import { api } from "@/lib/api";
 import { isBusinessRole, useAuth } from "@/lib/auth";
 import { ROLE_LABELS, cardCls } from "@/lib/authUi";
+import { isMfaChallenge, type MfaChallenge, type SecurityInfo } from "@/lib/mfa";
+import { useGoVerify } from "@/lib/useAuthFlow";
 
 type Info = { donations?: { count: number; totalUnits: number }; business?: { name: string; balanceUnits: number; unitPriceKurus: number } };
 
 export default function HesabimPage() {
   const { user, token, loading, signOut } = useAuth();
   const router = useRouter();
+  const goVerify = useGoVerify();
+  const [sec, setSec] = useState<SecurityInfo | null>(null);
+  const [secBusy, setSecBusy] = useState(false);
+  const [secMsg, setSecMsg] = useState("");
   const [info, setInfo] = useState<Info>({});
   const [failed, setFailed] = useState(false);
   const [certs, setCerts] = useState<CertificatePublic[]>([]);
@@ -55,6 +61,34 @@ export default function HesabimPage() {
       .catch(() => undefined);
     return () => { off = true; };
   }, [user, token]);
+
+  useEffect(() => {
+    if (!token) return;
+    let off = false;
+    api<SecurityInfo>("/me/security", { token })
+      .then((r) => !off && setSec(r))
+      .catch(() => undefined);
+    return () => { off = true; };
+  }, [token]);
+
+  async function toggle2fa() {
+    if (!token || !sec) return;
+    setSecBusy(true);
+    setSecMsg("");
+    try {
+      const enabled = !sec.twoFactorEnabled;
+      const r = await api<MfaChallenge | { twoFactorEnabled?: boolean }>("/me/2fa", { method: "POST", token, body: JSON.stringify({ enabled }) });
+      if (isMfaChallenge(r)) {
+        goVerify(r, "DISABLE_2FA", "/hesabim");
+        return;
+      }
+      setSec({ ...sec, twoFactorEnabled: enabled });
+    } catch (e) {
+      setSecMsg(e instanceof Error ? e.message : "İşlem yapılamadı");
+    } finally {
+      setSecBusy(false);
+    }
+  }
 
   async function createCert() {
     if (!token) return;
@@ -100,6 +134,44 @@ export default function HesabimPage() {
       </div>
 
       {failed && <p className="mt-4 text-sm text-red-600">Hesap bilgileri yüklenemedi.</p>}
+
+      {sec && (
+        <div className={`${cardCls} mt-4`}>
+          <h2 className="font-semibold">Güvenlik</h2>
+          <dl className="mt-2 space-y-2 text-sm">
+            <div className="flex items-center justify-between gap-4">
+              <dt className="text-ink/60">Telefon</dt>
+              <dd className="text-right font-medium">
+                {sec.phone ?? "Eklenmemiş"}
+                {sec.phone && (
+                  <span className={`ml-2 rounded-full px-2 py-0.5 text-xs font-semibold ${sec.phoneVerified ? "bg-green-100 text-green-800" : "bg-yellow-100 text-yellow-800"}`}>
+                    {sec.phoneVerified ? "Doğrulandı" : "Doğrulanmadı"}
+                  </span>
+                )}
+              </dd>
+            </div>
+          </dl>
+          <div className="mt-3 flex items-center justify-between gap-4">
+            <div>
+              <p className="text-sm font-medium">İki adımlı doğrulama</p>
+              <p className="text-xs text-ink/60">Girişte şifreden sonra SMS kodu istenir.</p>
+            </div>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={sec.twoFactorEnabled}
+              aria-label="İki adımlı doğrulama"
+              disabled={secBusy || (!sec.twoFactorEnabled && !sec.phoneVerified)}
+              onClick={toggle2fa}
+              className={`relative h-7 w-12 shrink-0 rounded-full transition-colors disabled:opacity-50 ${sec.twoFactorEnabled ? "bg-brand" : "bg-ink/20"}`}
+            >
+              <span className={`absolute top-0.5 h-6 w-6 rounded-full bg-white shadow transition-all ${sec.twoFactorEnabled ? "left-[22px]" : "left-0.5"}`} />
+            </button>
+          </div>
+          {!sec.phoneVerified && !sec.twoFactorEnabled && <p className="mt-2 text-xs text-ink/60">Açmak için önce telefonunu doğrulamalısın.</p>}
+          {secMsg && <p role="alert" className="mt-2 text-sm text-red-600">{secMsg}</p>}
+        </div>
+      )}
 
       {user.role === "DONOR" && info.donations && (
         <div className={`${cardCls} mt-4`}>

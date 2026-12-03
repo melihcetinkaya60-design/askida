@@ -81,7 +81,12 @@ model User {
   notificationPrefs Json?
   /// Bağış kutusundaki "hikâyem paylaşılabilir" varsayılanı (Ayarlar > Gizlilik).
   storyConsentDefault Boolean @default(false)
+  /// Telefon SMS koduyla doğrulandığı an; null = doğrulanmadı.
+  phoneVerifiedAt DateTime?
+  /// Şifreyle girişte SMS ile ikinci adım. DB varsayılanı kapalı (eski hesaplar); yeni kayıtlarda kodda true yapılır.
+  twoFactorEnabled Boolean @default(false)
   badges        UserBadge[]
+  authChallenges AuthChallenge[]
   createdAt     DateTime       @default(now())
 
   @@index([businessId])
@@ -244,6 +249,31 @@ model OtpCode {
   consumedAt DateTime?
   createdAt  DateTime  @default(now())
 
+  @@index([phone, createdAt])
+}
+
+enum AuthChallengePurpose {
+  REGISTER
+  LOGIN
+  DISABLE_2FA
+  ADD_PHONE
+}
+
+/// SMS ile iki adımlı doğrulama / hesap doğrulama: tek kullanımlık, kullanıcıya ve amaca bağlı.
+model AuthChallenge {
+  id         String                   @id @default(uuid())
+  userId     String
+  user       User                     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  purpose    AuthChallengePurpose
+  phone      String
+  codeHash   String
+  expiresAt  DateTime
+  attempts   Int                      @default(0)
+  consumedAt DateTime?
+  lastSentAt DateTime
+  createdAt  DateTime                 @default(now())
+
+  @@index([userId, purpose])
   @@index([phone, createdAt])
 }
 

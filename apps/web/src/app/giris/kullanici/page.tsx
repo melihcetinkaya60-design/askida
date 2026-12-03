@@ -9,9 +9,11 @@ import {
   type AuthResponse,
   type OtpRequestResponse,
 } from "@askida/shared";
+import type { MfaChallenge } from "@/lib/mfa";
 import { api } from "@/lib/api";
 import { cardCls, inputCls, primaryBtn, validate } from "@/lib/authUi";
-import { useFinishAuth } from "@/lib/useAuthFlow";
+import { isAuthResponse, isMfaChallenge } from "@/lib/mfa";
+import { useFinishAuth, useGoVerify } from "@/lib/useAuthFlow";
 import { SocialButtons } from "./SocialButtons";
 
 type Tab = "email" | "phone";
@@ -52,10 +54,12 @@ export default function KullaniciGirisPage() {
 
 function EmailForm() {
   const finish = useFinishAuth();
+  const goVerify = useGoVerify();
   const [register, setRegister] = useState(false);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [regPhone, setRegPhone] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -66,9 +70,20 @@ function EmailForm() {
       ? validate(registerSchema, { name, email, password })
       : validate(loginSchema, { email, password });
     if (!v.ok) return setError(v.error);
+    let body: unknown = v.data;
+    if (register) {
+      const p = validate(otpRequestSchema, { phone: regPhone });
+      if (!p.ok) return setError(p.error);
+      body = { ...v.data, phone: p.data.phone };
+    }
     setBusy(true);
     try {
-      finish(await api<AuthResponse>(register ? "/auth/register" : "/auth/login", { method: "POST", body: JSON.stringify(v.data) }));
+      const res = await api<AuthResponse | MfaChallenge>(register ? "/auth/register" : "/auth/login", { method: "POST", body: JSON.stringify(body) });
+      if (isMfaChallenge(res)) {
+        goVerify(res, register ? "REGISTER" : "LOGIN");
+        setBusy(false);
+      } else if (isAuthResponse(res)) finish(res);
+      else throw new Error("Beklenmeyen yanıt");
     } catch (err) {
       setError(err instanceof Error ? err.message : "İşlem yapılamadı");
       setBusy(false);
@@ -81,6 +96,13 @@ function EmailForm() {
         <div>
           <label htmlFor="name" className="mb-1 block text-sm font-medium">Ad soyad</label>
           <input id="name" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} className={inputCls} />
+        </div>
+      )}
+      {register && (
+        <div>
+          <label htmlFor="reg-phone" className="mb-1 block text-sm font-medium">Cep telefonu</label>
+          <input id="reg-phone" type="tel" inputMode="tel" autoComplete="tel" placeholder="5XX XXX XX XX" value={regPhone} onChange={(e) => setRegPhone(e.target.value)} className={inputCls} />
+          <p className="mt-1 text-xs text-ink/50">Doğrulama kodu SMS ile gönderilir.</p>
         </div>
       )}
       <div>

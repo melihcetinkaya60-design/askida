@@ -37,6 +37,7 @@ export default function RootLayout() {
         <Stack.Screen name="giris/kullanici" options={{ title: copy.donorLogin }} />
         <Stack.Screen name="giris/isletme" options={{ title: 'İşletme girişi' }} />
         <Stack.Screen name="giris/isletme-kayit" options={{ title: 'İşletme kaydı' }} />
+        <Stack.Screen name="giris/dogrula" options={{ title: 'Doğrulama', headerBackVisible: false, gestureEnabled: false }} />
         <Stack.Screen name="hesabim" options={{ title: 'Hesabım' }} />
         <Stack.Screen name="bagislarim" options={{ title: copy.myDonations }} />
         <Stack.Screen name="makbuz/[id]" options={{ title: copy.receiptTitle }} />
@@ -54,6 +55,7 @@ export default function RootLayout() {
         <Stack.Screen name="ayarlar" options={{ title: 'Ayarlar' }} />
         <Stack.Screen name="ayarlar/profil" options={{ title: 'Profil' }} />
         <Stack.Screen name="ayarlar/sifre" options={{ title: 'Şifre değiştir' }} />
+        <Stack.Screen name="ayarlar/guvenlik" options={{ title: 'Güvenlik' }} />
         <Stack.Screen name="ayarlar/gizlilik" options={{ title: 'Gizlilik ve izinler' }} />
         <Stack.Screen name="ayarlar/hakkinda" options={{ title: 'Hakkında' }} />
         <Stack.Screen name="isletme/bilgiler" options={{ title: 'İşletme bilgileri' }} />

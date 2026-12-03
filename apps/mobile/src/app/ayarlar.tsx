@@ -37,6 +37,7 @@ export default function Ayarlar() {
         <Group title="Hesap">
           <ListRow label="Profil" value={user.name} href="/ayarlar/profil" />
           {m?.password ? <ListRow label="Şifre değiştir" href="/ayarlar/sifre" /> : null}
+          <ListRow label="Güvenlik" href="/ayarlar/guvenlik" />
           <ListRow label="E-posta" value={yn(m?.email)} />
           <ListRow label="Telefon" value={yn(m?.phone)} />
           <ListRow label="Apple" value={yn(m?.apple)} />
