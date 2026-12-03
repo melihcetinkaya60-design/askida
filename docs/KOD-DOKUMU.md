@@ -3,7 +3,43 @@
 Her commit'te hangi dosyaların değiştiği. En yeni üstte. Bu dosya `scripts/kod-dokumu.sh` ile otomatik üretilir; elle düzenlemeyin.
 Özet açıklamalar için [GUNCELLEMELER.md](GUNCELLEMELER.md).
 
-Toplam commit: 52 · Son güncelleme: 03.12.2026 14:34
+Toplam commit: 54 · Son güncelleme: 03.12.2026 14:44
+
+## 03.12.2026 14:44 · `c6b2e71` · E-posta doğrulama: iki adımlı kayıt, kod kanalı seçimi (SMS/e-posta), e-posta değiştirme
+
+| Dosya | + | − |
+|---|---:|---:|
+| `apps/api/.env.example` | 1 | 0 |
+| `apps/api/prisma/migrations/20261203120000_email_verification/migration.sql` | 19 | 0 |
+| `apps/api/prisma/schema.prisma` | 17 | 2 |
+| `apps/api/src/email/provider.ts` | 12 | 0 |
+| `apps/api/src/env.ts` | 5 | 2 |
+| `apps/api/src/lib/challenge-store.ts` | 6 | 3 |
+| `apps/api/src/lib/challenge.test.ts` | 155 | 6 |
+| `apps/api/src/lib/challenge.ts` | 72 | 26 |
+| `apps/api/src/lib/channel.ts` | 30 | 0 |
+| `apps/api/src/lib/login-flow.ts` | 40 | 13 |
+| `apps/api/src/lib/verify-effects.ts` | 33 | 0 |
+| `apps/api/src/routes/account.ts` | 74 | 27 |
+| `apps/api/src/routes/auth.ts` | 65 | 30 |
+| `apps/mobile/src/app/ayarlar/guvenlik.tsx` | 66 | 6 |
+| `apps/mobile/src/app/ayarlar/profil.tsx` | 26 | 0 |
+| `apps/mobile/src/app/giris/dogrula.tsx` | 87 | 15 |
+| `apps/mobile/src/components/form.tsx` | 4 | 3 |
+| `apps/mobile/src/lib/mfa.ts` | 32 | 6 |
+| `apps/web/src/app/giris/dogrula/page.tsx` | 66 | 17 |
+| `apps/web/src/app/hesabim/page.tsx` | 101 | 5 |
+| `apps/web/src/lib/mfa.ts` | 11 | 14 |
+| `apps/web/src/lib/useAuthFlow.ts` | 5 | 3 |
+| `docs/GUNCELLEMELER.md` | 6 | 0 |
+| `docs/ozellikler/iki-adimli-dogrulama-spec.md` | 10 | 0 |
+| `packages/shared/src/index.ts` | 38 | 7 |
+
+## 03.12.2026 14:34 · `9629053` · Kod dökümü güncellendi
+
+| Dosya | + | − |
+|---|---:|---:|
+| `docs/KOD-DOKUMU.md` | 41 | 1 |
 
 ## 03.12.2026 14:34 · `23bc102` · SMS ile hesap doğrulama ve iki adımlı giriş (API, mobil, web)
 
