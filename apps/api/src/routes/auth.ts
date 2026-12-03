@@ -22,6 +22,9 @@ import { hashPassword, verifyPassword } from "../lib/password.js";
 import { issueChallenge, resendChallenge, verifyChallenge, type Issued } from "../lib/challenge.js";
 import { challengeDeps, sms } from "../lib/challenge-store.js";
 import { isPendingVerification, runLogin } from "../lib/login-flow.js";
+import { stepOf } from "../lib/challenge.js";
+import { needsEmailStep, patchFor } from "../lib/verify-effects.js";
+import { devCodeAllowedFor, maskDestination, type Channel } from "../lib/channel.js";
 import { CODE_MAX_ATTEMPTS, CODE_MAX_PER_HOUR, CODE_RESEND_SECONDS, CODE_TTL_SECONDS, devCodeAllowed, hashCode, maskPhone } from "../lib/sms-code.js";
 
 const OTP_TTL_SECONDS = CODE_TTL_SECONDS;
@@ -45,6 +48,7 @@ export async function toAuthUser(user: User): Promise<AuthUser> {
     ...(businessActive !== undefined && { businessActive }),
     storyConsentDefault: user.storyConsentDefault,
     phoneVerified: !!user.phoneVerifiedAt,
+    emailVerified: !!user.emailVerifiedAt,
     twoFactorEnabled: user.twoFactorEnabled,
   };
 }
@@ -58,20 +62,42 @@ function otpHash(code: string, phone: string): Buffer {
   return Buffer.from(hashCode(code, phone, env.JWT_SECRET), "hex");
 }
 
-/** SMS kodu beklenen yanıt gövdesi (telefon maskeli; devCode yalnızca geliştirmede). */
+/** Kod beklenen yanıt gövdesi (hedef maskeli; devCode yalnızca geliştirmede ve ilgili sağlayıcı mock iken). */
 export function challengeBody(i: Issued): MfaChallengeResponse {
   return {
     mfaRequired: true,
     challengeId: i.challengeId,
-    phoneMasked: maskPhone(i.phone),
+    channel: i.channel,
+    destinationMasked: maskDestination(i.channel, i.destination),
+    step: stepOf(i.purpose),
+    ...(i.channel === "SMS" && { phoneMasked: maskPhone(i.destination) }),
     expiresIn: i.expiresIn,
-    ...(i.code && devCodeAllowed(env) && { devCode: i.code }),
+    ...(i.code && devCodeAllowedFor(i.channel, env) && { devCode: i.code }),
   };
 }
 
-/** Kayıtta açılıp hiç doğrulanmamış hesabı (ve işletmesini) siler; başkasının doğrulanmış hesabına dokunmaz. */
-async function purgePending(u: User): Promise<boolean> {
-  if (!isPendingVerification(u)) return false;
+/** Kullanıcının bu kanaldaki doğrulanmış adresi (yoksa null). */
+export async function verifiedDestination(userId: string, channel: Channel): Promise<string | null> {
+  const u = await prisma.user.findUnique({ where: { id: userId }, select: { phone: true, phoneVerifiedAt: true, email: true, emailVerifiedAt: true } });
+  if (!u) return null;
+  if (channel === "EMAIL") return u.email && u.emailVerifiedAt ? u.email : null;
+  return u.phone && u.phoneVerifiedAt ? u.phone : null;
+}
+
+/** Kayıt akışı e-posta adımına geçmiş mi (REGISTER_EMAIL challenge'ı açılmış)? Eski hesaplarda hiç olmaz. */
+async function registerEmailStarted(userId: string): Promise<boolean> {
+  return (await prisma.authChallenge.count({ where: { userId, purpose: "REGISTER_EMAIL" } })) > 0;
+}
+
+/**
+ * Kayıtta açılıp tamamlanmamış hesabı (ve işletmesini) siler: telefon doğrulanmamış ya da e-posta adımı yarım.
+ * Başkasının doğrulanmış hesabına dokunmaz.
+ */
+export async function purgePending(u: User): Promise<boolean> {
+  const incomplete =
+    isPendingVerification(u) ||
+    (!!u.passwordHash && !!u.email && !u.emailVerifiedAt && !!u.phoneVerifiedAt && (await registerEmailStarted(u.id)));
+  if (!incomplete) return false;
   await prisma.$transaction(async (tx) => {
     await tx.user.deleteMany({ where: { id: u.id } });
     if (u.businessId) await tx.business.deleteMany({ where: { id: u.businessId, active: false } });
@@ -120,7 +146,7 @@ export async function authRoutes(app: FastifyInstance) {
       }
       throw err;
     }
-    const issued = await issueChallenge(challengeDeps, { userId: user.id, purpose: "REGISTER", phone });
+    const issued = await issueChallenge(challengeDeps, { userId: user.id, purpose: "REGISTER", channel: "SMS", destination: phone });
     if (!issued.ok) return reply.code(issued.status).send({ error: issued.error });
     req.log.info({ userId: user.id, phone: maskPhone(phone) }, "kayıt doğrulama kodu gönderildi");
     return reply.code(201).send(challengeBody(issued));
@@ -135,27 +161,27 @@ export async function authRoutes(app: FastifyInstance) {
       {
         challenge: challengeDeps,
         verifyPassword,
-        devRefresh: devCodeAllowed(env),
+        devRefresh: devCodeAllowedFor("SMS", env) && devCodeAllowedFor("EMAIL", env),
         findOpenChallenge: async (userId, purpose) =>
           prisma.authChallenge.findFirst({
             where: { userId, purpose, consumedAt: null, expiresAt: { gt: new Date() } },
             orderBy: { createdAt: "desc" },
           }),
       },
-      user,
+      user && { ...user, emailPending: !user.emailVerifiedAt && !!user.phoneVerifiedAt && !!user.passwordHash && (await registerEmailStarted(user.id)) },
       body.data.password,
     );
     // Kullanıcı yok / şifre yok / şifre yanlış ayrımı yapılmaz (hesap tahmini engellenir). SMS gönderilmez.
     if (out.kind === "invalid") return reply.code(401).send({ error: "E-posta veya şifre hatalı" });
     if (out.kind === "fail") return reply.code(out.fail.status).send({ error: out.fail.error });
     if (out.kind === "mfa") {
-      req.log.info({ userId: user!.id, purpose: out.purpose, phone: maskPhone(out.issued.phone), reused: out.reused }, "giriş doğrulama kodu");
+      req.log.info({ userId: user!.id, purpose: out.purpose, channel: out.issued.channel, to: maskDestination(out.issued.channel, out.issued.destination), reused: out.reused }, "giriş doğrulama kodu");
       return challengeBody(out.issued);
     }
     return buildAuthResponse(app, user!);
   });
 
-  // SMS kodunu doğrular: kayıt, iki adımlı giriş, 2FA kapatma, telefon ekleme.
+  // Kodu doğrular: kayıt (telefon → e-posta), iki adımlı giriş, 2FA kapatma, telefon/e-posta ekleme.
   app.post("/auth/verify", async (req, reply) => {
     const body = verifySchema.safeParse(req.body);
     if (!body.success) return reply.code(400).send({ error: body.error.issues[0]?.message ?? "Geçersiz bilgi" });
@@ -166,37 +192,43 @@ export async function authRoutes(app: FastifyInstance) {
     const now = new Date();
     let user: User | null;
     try {
-      switch (c.purpose) {
-        case "REGISTER":
-          user = await prisma.user.update({ where: { id: c.userId }, data: { phoneVerifiedAt: now } });
-          break;
-        case "ADD_PHONE":
-          user = await prisma.user.update({ where: { id: c.userId }, data: { phone: c.phone, phoneVerifiedAt: now } });
-          break;
-        case "DISABLE_2FA":
-          user = await prisma.user.update({ where: { id: c.userId }, data: { twoFactorEnabled: false } });
-          break;
-        default:
-          user = await prisma.user.findUnique({ where: { id: c.userId } });
+      if (c.purpose === "REGISTER_EMAIL") {
+        const cur = await prisma.user.findUnique({ where: { id: c.userId }, select: { email: true } });
+        if (!cur || cur.email !== c.destination) return reply.code(410).send({ error: "Hesap bulunamadı, lütfen baştan başlayın" });
+      }
+      const patch = patchFor(c, now);
+      user = Object.keys(patch).length
+        ? await prisma.user.update({ where: { id: c.userId }, data: patch })
+        : await prisma.user.findUnique({ where: { id: c.userId } });
+      if (user && c.purpose === "REGISTER" && needsEmailStep(user)) {
+        // Telefon tamam; e-posta doğrulanmadan hesap açılmaz: ikinci challenge, token yok.
+        const issued = await issueChallenge(challengeDeps, { userId: user.id, purpose: "REGISTER_EMAIL", channel: "EMAIL", destination: user.email! });
+        if (!issued.ok) return reply.code(issued.status).send({ error: issued.error });
+        req.log.info({ userId: user.id, to: maskDestination("EMAIL", user.email!) }, "kayıt e-posta kodu gönderildi");
+        return challengeBody(issued);
       }
     } catch (err) {
       if (err instanceof Prisma.PrismaClientKnownRequestError) {
         if (err.code === "P2025") return reply.code(410).send({ error: "Hesap bulunamadı, lütfen baştan başlayın" });
-        if (err.code === "P2002") return reply.code(409).send({ error: "Bu telefon numarası başka bir hesapta kayıtlı" });
+        if (err.code === "P2002") {
+          return reply.code(409).send({
+            error: c.purpose === "ADD_EMAIL" ? "Bu e-posta başka bir hesapta kayıtlı" : "Bu telefon numarası başka bir hesapta kayıtlı",
+          });
+        }
       }
       throw err;
     }
     if (!user) return reply.code(410).send({ error: "Hesap bulunamadı, lütfen baştan başlayın" });
-    req.log.info({ userId: user.id, purpose: c.purpose }, "SMS kodu doğrulandı");
+    req.log.info({ userId: user.id, purpose: c.purpose }, "doğrulama kodu onaylandı");
     return buildAuthResponse(app, user);
   });
 
   app.post("/auth/resend", async (req, reply) => {
     const body = resendSchema.safeParse(req.body);
     if (!body.success) return reply.code(400).send({ error: body.error.issues[0]?.message ?? "Geçersiz bilgi" });
-    const r = await resendChallenge(challengeDeps, body.data.challengeId);
+    const r = await resendChallenge(challengeDeps, body.data.challengeId, { channel: body.data.channel, resolveDestination: verifiedDestination });
     if (!r.ok) return reply.code(r.status).send({ error: r.error });
-    req.log.info({ phone: maskPhone(r.phone) }, "doğrulama kodu yeniden gönderildi");
+    req.log.info({ channel: r.channel, to: maskDestination(r.channel, r.destination) }, "doğrulama kodu yeniden gönderildi");
     return challengeBody(r);
   });
 
@@ -364,11 +396,14 @@ export async function authRoutes(app: FastifyInstance) {
         return reply.code(409).send({ error: "E-posta doğrulanamadı. Lütfen e-posta ve şifre ile giriş yapın." });
       }
       if (byEmail) {
-        user = await prisma.user.update({ where: { id: byEmail.id }, data: { [subField]: sub } });
+        user = await prisma.user.update({
+          where: { id: byEmail.id },
+          data: { [subField]: sub, ...(!byEmail.emailVerifiedAt && { emailVerifiedAt: new Date() }) },
+        });
       } else {
         try {
           user = await prisma.user.create({
-            data: { email, name: name ?? email.split("@")[0], role: "DONOR", [subField]: sub },
+            data: { email, name: name ?? email.split("@")[0], role: "DONOR", [subField]: sub, emailVerifiedAt: new Date() },
           });
           created = true;
         } catch (err) {
@@ -435,7 +470,7 @@ export async function authRoutes(app: FastifyInstance) {
           },
         });
       });
-      const issued = await issueChallenge(challengeDeps, { userId: user.id, purpose: "REGISTER", phone: owner.phone });
+      const issued = await issueChallenge(challengeDeps, { userId: user.id, purpose: "REGISTER", channel: "SMS", destination: owner.phone });
       if (!issued.ok) return reply.code(issued.status).send({ error: issued.error });
       req.log.info({ userId: user.id, phone: maskPhone(owner.phone) }, "işletme kaydı doğrulama kodu gönderildi");
       return reply.code(201).send(challengeBody(issued));

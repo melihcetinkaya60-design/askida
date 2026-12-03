@@ -103,7 +103,7 @@ export function Segmented<T extends string>({
   value,
   onChange,
 }: {
-  options: { key: T; label: string }[];
+  options: { key: T; label: string; disabled?: boolean }[];
   value: T;
   onChange: (k: T) => void;
 }) {
@@ -114,9 +114,10 @@ export function Segmented<T extends string>({
           key={o.key}
           accessibilityRole="tab"
           accessibilityLabel={o.label}
-          accessibilityState={{ selected: value === o.key }}
+          accessibilityState={{ selected: value === o.key, disabled: o.disabled }}
+          disabled={o.disabled}
           onPress={() => onChange(o.key)}
-          style={[styles.segItem, value === o.key && styles.segOn]}
+          style={[styles.segItem, value === o.key && styles.segOn, o.disabled && { opacity: 0.4 }]}
         >
           <Text style={[styles.chipText, value === o.key && { color: '#fff' }]}>{o.label}</Text>
         </Pressable>

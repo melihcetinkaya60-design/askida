@@ -91,10 +91,12 @@ export type LoginInput = z.infer<typeof loginSchema>;
 //
 // POST /auth/register          registerSchema           → MfaChallengeResponse (201, token yok)
 // POST /auth/login             loginSchema              → AuthResponse | MfaChallengeResponse (mfaRequired)
-// POST /auth/verify            verifySchema             → AuthResponse (400 hatalı · 410 süresi doldu · 429 çok deneme)
+// POST /auth/verify            verifySchema             → AuthResponse | MfaChallengeResponse (kayıtta telefon doğrulanınca step "EMAIL" challenge, token yok) (400 hatalı · 410 süresi doldu · 429 çok deneme)
 // POST /auth/resend            resendSchema             → MfaChallengeResponse (60 sn kuralı, aynı challengeId)
 // GET  /me/security            (Bearer)                 → SecurityInfo
 // POST /me/2fa                 setTwoFactorSchema       → SecurityInfo | MfaChallengeResponse (kapatırken)
+// POST /me/email/verify-start  (Bearer, gövde yok)      → MfaChallengeResponse (mevcut doğrulanmamış e-posta; step "EMAIL")
+// POST /me/email/change        emailChangeSchema        → MfaChallengeResponse (yeni adrese kod; doğrulanınca e-posta değişir; 409 başka hesapta)
 // POST /auth/otp/request       otpRequestSchema         → OtpRequestResponse
 // POST /auth/otp/verify        otpVerifySchema          → AuthResponse
 // POST /auth/social            socialLoginSchema        → AuthResponse
@@ -128,16 +130,27 @@ export const registerSchema = z.object({
 });
 export type RegisterInput = z.input<typeof registerSchema>;
 
-/** Kayıt / giriş / 2FA kapatma sonrası SMS kodu beklenen durum. */
+/** Doğrulama kodunun gönderildiği kanal. */
+export type MfaChannel = "SMS" | "EMAIL";
+/** Kod ekranının hangi adım için olduğu: kayıtta telefon, kayıtta/ayarlarda e-posta, giriş (ve 2FA kapatma). */
+export type MfaStep = "PHONE" | "EMAIL" | "LOGIN";
+
+/** Kayıt / giriş / 2FA kapatma / e-posta doğrulama sonrası kod beklenen durum (token yok). */
 export type MfaChallengeResponse = {
   /** Giriş yanıtında true (kayıt yanıtında da gönderilir); `isMfaChallenge` ile ayırt edilir. */
   mfaRequired: true;
   challengeId: string;
-  /** "+90 5•• ••• •• 67" */
-  phoneMasked: string;
+  /** Kodun gönderildiği kanal. */
+  channel: MfaChannel;
+  /** Maskeli hedef: SMS'te "+90 5•• ••• •• 67", e-postada "m•••@ornek.com". */
+  destinationMasked: string;
+  /** Hangi adım: PHONE (kayıtta telefon), EMAIL (e-posta doğrulama), LOGIN (giriş / 2FA kapatma). */
+  step: MfaStep;
+  /** Yalnızca SMS'te dolu (geriye dönük uyumluluk); e-postada yok. */
+  phoneMasked?: string;
   /** Kodun geçerlilik süresi (saniye). */
   expiresIn: number;
-  /** Yalnızca geliştirmede (SMS_PROVIDER=mock, production dışı). */
+  /** Yalnızca geliştirmede (ilgili sağlayıcı mock, production dışı). */
   devCode?: string;
 };
 
@@ -153,10 +166,17 @@ export const verifySchema = z.object({
 });
 export type VerifyInput = z.infer<typeof verifySchema>;
 
-export const resendSchema = z.object({ challengeId: z.string().uuid("Geçersiz doğrulama isteği") });
+/** `channel` verilirse kod o kanala gönderilir (yalnızca giriş / 2FA kapatma challenge'ında ve doğrulanmış kanala). */
+export const resendSchema = z.object({
+  challengeId: z.string().uuid("Geçersiz doğrulama isteği"),
+  channel: z.enum(["SMS", "EMAIL"]).optional(),
+});
 export type ResendInput = z.infer<typeof resendSchema>;
 
-export const setTwoFactorSchema = z.object({ enabled: z.boolean() });
+/** `enabled` (aç/kapat) ve/veya `channel` (kodun geleceği kanal; e-posta doğrulanmış olmalı). En az biri gerekir. */
+export const setTwoFactorSchema = z
+  .object({ enabled: z.boolean().optional(), channel: z.enum(["SMS", "EMAIL"]).optional() })
+  .refine((v) => v.enabled !== undefined || v.channel !== undefined, { message: "Geçersiz bilgi" });
 export type SetTwoFactorInput = z.infer<typeof setTwoFactorSchema>;
 
 /** GET /me/security */
@@ -165,7 +185,16 @@ export type SecurityInfo = {
   phone: string | null;
   phoneVerified: boolean;
   twoFactorEnabled: boolean;
+  /** Maskeli ("m•••@ornek.com") ya da e-posta yoksa null. */
+  email: string | null;
+  emailVerified: boolean;
+  /** İki adımlı girişte kodun geldiği kanal. */
+  twoFactorChannel: MfaChannel;
 };
+
+/** POST /me/email/change: yeni adrese kod gider; doğrulanınca (POST /auth/verify) e-posta güncellenir. */
+export const emailChangeSchema = z.object({ email: z.string().trim().toLowerCase().email("Geçerli bir e-posta girin") });
+export type EmailChangeInput = z.infer<typeof emailChangeSchema>;
 
 export const otpRequestSchema = z.object({ phone: phoneField });
 export type OtpRequestResponse = {
@@ -242,6 +271,8 @@ export type AuthUser = {
   storyConsentDefault?: boolean;
   /** Telefon SMS koduyla doğrulandı mı. */
   phoneVerified: boolean;
+  /** E-posta kodla (ya da Apple/Google ile) doğrulandı mı. */
+  emailVerified?: boolean;
   /** Şifreyle girişte SMS ile ikinci adım açık mı. */
   twoFactorEnabled: boolean;
 };

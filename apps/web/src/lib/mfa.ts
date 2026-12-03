@@ -1,20 +1,12 @@
-import type { AuthResponse } from "@askida/shared";
+import { isMfaChallenge, type AuthResponse, type MfaChallengeResponse, type SecurityInfo } from "@askida/shared";
 
-// TODO: paylaşılan paketteki MfaChallengeResponse / isMfaChallenge / SecurityInfo hazır olunca oradan al.
-export type MfaPurpose = "REGISTER" | "LOGIN" | "DISABLE_2FA" | "ADD_PHONE";
+export { isMfaChallenge };
+export type { MfaChallengeResponse, SecurityInfo };
 
-export type MfaChallenge = {
-  challengeId: string;
-  phoneMasked: string;
-  expiresIn: number;
-  devCode?: string;
-};
+export type MfaPurpose = "REGISTER" | "REGISTER_EMAIL" | "LOGIN" | "DISABLE_2FA" | "ADD_PHONE" | "ADD_EMAIL";
 
-export type SecurityInfo = { phone: string | null; phoneVerified: boolean; twoFactorEnabled: boolean };
-
-export function isMfaChallenge(r: unknown): r is MfaChallenge {
-  return typeof r === "object" && r !== null && typeof (r as { challengeId?: unknown }).challengeId === "string";
-}
+/** Sunucu challenge yanıtı (mfaRequired bayrağı olmadan saklanır). */
+export type MfaChallenge = Omit<MfaChallengeResponse, "mfaRequired">;
 
 export function isAuthResponse(r: unknown): r is AuthResponse {
   return typeof r === "object" && r !== null && typeof (r as { token?: unknown }).token === "string";
@@ -23,6 +15,11 @@ export function isAuthResponse(r: unknown): r is AuthResponse {
 const KEY = "askida.mfa";
 
 export type PendingMfa = MfaChallenge & { purpose: MfaPurpose; returnTo?: string };
+
+/** challenge'ı (ör. ikinci adım ya da yeniden gönderim) saklanan oturumla değiştirir. */
+export function replacePending(p: PendingMfa) {
+  storePending(p);
+}
 
 /** Kod URL'ye konmaz; doğrulama sayfasına sessionStorage ile taşınır. */
 export function storePending(p: PendingMfa) {

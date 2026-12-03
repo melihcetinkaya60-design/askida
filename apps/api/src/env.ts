@@ -1,6 +1,7 @@
 import "dotenv/config";
 import { z } from "zod";
 import { isDemoEnabled } from "./lib/demo-guard.js";
+import { productionProviderError } from "./lib/channel.js";
 
 const schema = z.object({
   DATABASE_URL: z.string().url(),
@@ -10,6 +11,7 @@ const schema = z.object({
   CORS_ORIGINS: z.string().default("http://localhost:3000"),
   NODE_ENV: z.string().default("development"),
   SMS_PROVIDER: z.enum(["mock"]).default("mock"),
+  EMAIL_PROVIDER: z.enum(["mock"]).default("mock"),
   SOCIAL_AUTH_MODE: z.enum(["mock"]).default("mock"),
   /** Demo uçları (/demo/*) ve sunucu saati ofseti. Yalnızca geliştirmede; production'da yok sayılır. */
   DEMO_MODE: z.enum(["true", "false"]).default("false").transform((v) => v === "true"),
@@ -25,7 +27,8 @@ export const env = parsed.data;
 /** DEMO_MODE açık ve production değil. */
 export const demoEnabled = isDemoEnabled({ demoMode: env.DEMO_MODE, nodeEnv: env.NODE_ENV });
 
-if (env.NODE_ENV === "production" && (env.SMS_PROVIDER === "mock" || env.SOCIAL_AUTH_MODE === "mock")) {
-  console.error("NODE_ENV=production iken SMS_PROVIDER ve SOCIAL_AUTH_MODE 'mock' olamaz. Gerçek sağlayıcıları yapılandırın.");
+const providerError = productionProviderError(env);
+if (providerError) {
+  console.error(providerError);
   process.exit(1);
 }

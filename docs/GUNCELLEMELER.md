@@ -4,6 +4,12 @@ Projede yapılan her değişiklik en yeni üstte olacak şekilde buraya yazılı
 
 ## 3 Aralık 2026
 
+### 15:30 · E-posta doğrulama ve e-postayla kod
+- Kayıt iki adımlı: 1/2 telefon (SMS kodu), 2/2 e-posta (e-posta kodu); ikisi doğrulanmadan hesap açılmaz, yarım kalan kayıt girişte eksik adımdan devam eder.
+- İki adımlı girişte kod kanalı seçilebiliyor (Ayarlar → Güvenlik: SMS / E-posta); kod ekranında "Kodu e-postayla / SMS ile gönder" (yalnızca doğrulanmış kanala).
+- E-posta değiştirme: yeni adrese kod gider, doğrulanınca değişir; başka hesabın adresi reddedilir. Eski hesaplar "E-postanı doğrula" ile doğrulayabilir; Apple/Google e-postaları doğrulanmış sayılır.
+- Sahte e-posta sağlayıcı (geliştirme); production'da gerçek sağlayıcı zorunlu. API'de 85 otomatik test; tünel üzerinden 2 adımlı kayıt uçtan uca test edildi.
+
 ### 14:55 · SMS ile hesap doğrulama ve iki adımlı giriş (2FA)
 Tasarım: [docs/ozellikler/iki-adimli-dogrulama-spec.md](ozellikler/iki-adimli-dogrulama-spec.md).
 - **Kayıt:** e-posta/şifre ile bağışçı ve işletme kaydında telefon zorunlu; hesap SMS koduyla doğrulanmadan açılmaz.

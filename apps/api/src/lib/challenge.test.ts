@@ -5,14 +5,19 @@ import {
   resendChallenge,
   verifyChallenge,
   type ChallengeDeps,
+  type ChallengePurpose,
   type ChallengeRow,
   type ChallengeStore,
 } from "./challenge.js";
 import { isPendingVerification, loginStep, runLogin, type LoginDeps, type LoginUser } from "./login-flow.js";
 import { devCodeAllowed, maskPhone } from "./sms-code.js";
+import { devCodeAllowedFor, maskEmail, productionProviderError, type Channel } from "./channel.js";
+import { needsEmailStep, patchFor } from "./verify-effects.js";
+import { stepOf } from "./challenge.js";
 
 const T0 = new Date("2026-12-03T10:00:00Z");
 const PHONE = "+905321234567";
+const EMAIL = "mehmet@ornek.com";
 
 function memStore(): ChallengeStore & { rows: Map<string, ChallengeRow> } {
   const rows = new Map<string, ChallengeRow>();
@@ -41,12 +46,12 @@ function memStore(): ChallengeStore & { rows: Map<string, ChallengeRow> } {
 
 function setup() {
   let clock = T0;
-  const sent: { phone: string; text: string }[] = [];
+  const sent: { channel: Channel; to: string; text: string }[] = [];
   const store = memStore();
   const deps: ChallengeDeps = {
     store,
     secret: "test-secret-0123456789",
-    send: async (phone, text) => { sent.push({ phone, text }); },
+    send: async (channel, to, text) => { sent.push({ channel, to, text }); },
     allowSend: () => true,
     now: () => clock,
   };
@@ -55,8 +60,8 @@ function setup() {
   return { deps, sent, store, advance, lastCode };
 }
 
-async function issue(deps: ChallengeDeps, purpose: "REGISTER" | "LOGIN" | "DISABLE_2FA" = "REGISTER") {
-  const r = await issueChallenge(deps, { userId: "u1", purpose, phone: PHONE });
+async function issue(deps: ChallengeDeps, purpose: ChallengePurpose = "REGISTER", channel: Channel = "SMS", destination = PHONE) {
+  const r = await issueChallenge(deps, { userId: "u1", purpose, channel, destination });
   assert.ok(r.ok);
   return r;
 }
@@ -164,7 +169,7 @@ test("yeni challenge aynı kullanıcı+amaçtaki eskisini geçersiz kılar", asy
 
 test("saatlik SMS sınırı aşılınca 429 ve SMS gitmez", async () => {
   const { deps, sent } = setup();
-  const r = await issueChallenge({ ...deps, allowSend: () => false }, { userId: "u1", purpose: "LOGIN", phone: PHONE });
+  const r = await issueChallenge({ ...deps, allowSend: () => false }, { userId: "u1", purpose: "LOGIN", channel: "SMS", destination: PHONE });
   assert.deepEqual([r.ok, !r.ok && r.status], [false, 429]);
   assert.equal(sent.length, 0);
 });
@@ -172,7 +177,8 @@ test("saatlik SMS sınırı aşılınca 429 ve SMS gitmez", async () => {
 // ---- Giriş akışı ----
 
 const user = (over: Partial<LoginUser> = {}): LoginUser => ({
-  id: "u1", passwordHash: "hash", phone: PHONE, phoneVerifiedAt: T0, twoFactorEnabled: true, ...over,
+  id: "u1", passwordHash: "hash", phone: PHONE, phoneVerifiedAt: T0, twoFactorEnabled: true,
+  email: EMAIL, emailVerifiedAt: T0, twoFactorChannel: "SMS", emailPending: false, ...over,
 });
 
 function loginDeps(s: ReturnType<typeof setup>, passwordOk: boolean, devRefresh = false): LoginDeps {
@@ -248,4 +254,147 @@ test("kayıt → doğrulama sonrası token verilebilir; 2FA kapatma challenge'ı
   const dis = await issue(s.deps, "DISABLE_2FA");
   const v2 = await verifyChallenge(s.deps, { challengeId: dis.challengeId, code: s.lastCode() });
   assert.ok(v2.ok && v2.challenge.purpose === "DISABLE_2FA");
+});
+
+// ---- E-posta kanalı ----
+
+test("maskEmail: ilk karakter + ••• + alan adı", () => {
+  assert.equal(maskEmail("mehmet@ornek.com"), "m•••@ornek.com");
+  assert.equal(maskEmail("a@b.co"), "a•••@b.co");
+  assert.equal(maskEmail("mehmet@ornek.com").includes("ehmet"), false);
+  assert.equal(maskEmail("bozuk"), "•••");
+});
+
+test("devCode kanala göre: mock + production dışı", () => {
+  const dev = { SMS_PROVIDER: "mock", EMAIL_PROVIDER: "mock", NODE_ENV: "development" };
+  assert.equal(devCodeAllowedFor("EMAIL", dev), true);
+  assert.equal(devCodeAllowedFor("EMAIL", { ...dev, NODE_ENV: "production" }), false);
+  assert.equal(devCodeAllowedFor("EMAIL", { ...dev, EMAIL_PROVIDER: "resend" }), false);
+  assert.equal(devCodeAllowedFor("SMS", { ...dev, EMAIL_PROVIDER: "resend" }), true);
+});
+
+test("production mock e-posta sağlayıcısını reddeder", () => {
+  const ok = { SMS_PROVIDER: "twilio", EMAIL_PROVIDER: "resend", SOCIAL_AUTH_MODE: "real", NODE_ENV: "production" };
+  assert.equal(productionProviderError(ok), null);
+  assert.ok(productionProviderError({ ...ok, EMAIL_PROVIDER: "mock" }));
+  assert.ok(productionProviderError({ ...ok, SMS_PROVIDER: "mock" }));
+  assert.equal(productionProviderError({ ...ok, EMAIL_PROVIDER: "mock", NODE_ENV: "development" }), null);
+});
+
+test("e-posta challenge'ı e-posta adresine gider; kod yalnızca o adresle doğrulanır", async () => {
+  const s = setup();
+  const c = await issue(s.deps, "REGISTER_EMAIL", "EMAIL", EMAIL);
+  assert.deepEqual([s.sent[0]!.channel, s.sent[0]!.to], ["EMAIL", EMAIL]);
+  assert.equal(c.channel, "EMAIL");
+  assert.equal(stepOf(c.purpose), "EMAIL");
+  const v = await verifyChallenge(s.deps, { challengeId: c.challengeId, code: s.lastCode() });
+  assert.ok(v.ok && v.challenge.destination === EMAIL);
+});
+
+const resolver = (verified: { SMS?: string; EMAIL?: string }) => async (_u: string, ch: Channel) => verified[ch] ?? null;
+
+test("kanal değişimi: LOGIN challenge doğrulanmış kanala geçer, bekleme yok, sonra yeni kanal koduyla doğrulanır", async () => {
+  const s = setup();
+  const c = await issue(s.deps, "LOGIN", "SMS", PHONE);
+  const r = await resendChallenge(s.deps, c.challengeId, { channel: "EMAIL", resolveDestination: resolver({ SMS: PHONE, EMAIL }) });
+  assert.ok(r.ok && r.channel === "EMAIL" && r.destination === EMAIL && r.challengeId === c.challengeId);
+  assert.deepEqual([s.sent.at(-1)!.channel, s.sent.at(-1)!.to], ["EMAIL", EMAIL]);
+  assert.equal(s.store.rows.get(c.challengeId)!.channel, "EMAIL");
+  const v = await verifyChallenge(s.deps, { challengeId: c.challengeId, code: s.lastCode() });
+  assert.ok(v.ok);
+});
+
+test("kanal değişimi: doğrulanmamış kanala 400 ve kod gitmez", async () => {
+  const s = setup();
+  const c = await issue(s.deps, "LOGIN", "SMS", PHONE);
+  const r = await resendChallenge(s.deps, c.challengeId, { channel: "EMAIL", resolveDestination: resolver({ SMS: PHONE }) });
+  assert.deepEqual([r.ok, !r.ok && r.status], [false, 400]);
+  assert.equal(s.sent.length, 1);
+});
+
+test("kanal değişimi: kayıt / e-posta doğrulama challenge'ında yasak (400)", async () => {
+  const s = setup();
+  const reg = await issue(s.deps, "REGISTER", "SMS", PHONE);
+  const r1 = await resendChallenge(s.deps, reg.challengeId, { channel: "EMAIL", resolveDestination: resolver({ SMS: PHONE, EMAIL }) });
+  assert.deepEqual([r1.ok, !r1.ok && r1.status], [false, 400]);
+  const em = await issue(s.deps, "REGISTER_EMAIL", "EMAIL", EMAIL);
+  const r2 = await resendChallenge(s.deps, em.challengeId, { channel: "SMS", resolveDestination: resolver({ SMS: PHONE, EMAIL }) });
+  assert.deepEqual([r2.ok, !r2.ok && r2.status], [false, 400]);
+});
+
+test("kanal başına sınırlar: aynı kanalda 60 sn, kanal değişiminde saatlik sınır", async () => {
+  const s = setup();
+  const c = await issue(s.deps, "LOGIN", "SMS", PHONE);
+  const same = await resendChallenge(s.deps, c.challengeId, { channel: "SMS" });
+  assert.deepEqual([same.ok, !same.ok && same.status], [false, 429]);
+  const blocked: ChallengeDeps = { ...s.deps, allowSend: (ch) => ch !== "EMAIL" };
+  const sw = await resendChallenge(blocked, c.challengeId, { channel: "EMAIL", resolveDestination: resolver({ EMAIL }) });
+  assert.deepEqual([sw.ok, !sw.ok && sw.status], [false, 429]);
+  assert.equal(s.store.rows.get(c.challengeId)!.channel, "SMS");
+});
+
+test("2FA girişi twoFactorChannel'a gider; e-posta doğrulanmamışsa SMS'e düşer", async () => {
+  const s1 = setup();
+  const em = await runLogin(loginDeps(s1, true), user({ twoFactorChannel: "EMAIL" }), "dogru");
+  assert.ok(em.kind === "mfa" && em.issued.channel === "EMAIL" && em.issued.destination === EMAIL);
+  const s2 = setup();
+  const fb = await runLogin(loginDeps(s2, true), user({ twoFactorChannel: "EMAIL", emailVerifiedAt: null }), "dogru");
+  assert.ok(fb.kind === "mfa" && fb.issued.channel === "SMS");
+});
+
+test("yarım kalan kayıt eksik adımdan devam eder; telefonu doğrulanmış eski hesap etkilenmez", async () => {
+  const half = user({ emailVerifiedAt: null, emailPending: true });
+  const s = setup();
+  const out = await runLogin(loginDeps(s, true), half, "dogru");
+  assert.ok(out.kind === "mfa" && out.purpose === "REGISTER_EMAIL" && out.issued.channel === "EMAIL");
+  // telefon adımı yarımsa önce telefon
+  assert.equal(loginStep(user({ phoneVerifiedAt: null, emailVerifiedAt: null, emailPending: false }))?.purpose, "REGISTER");
+  // eski hesap: e-posta doğrulanmamış, REGISTER_EMAIL işareti yok, 2FA kapalı → doğrudan token
+  const legacy = user({ emailVerifiedAt: null, twoFactorEnabled: false });
+  assert.equal(loginStep(legacy), null);
+  // eski hesap 2FA açıksa normal LOGIN (SMS)
+  assert.equal(loginStep(user({ emailVerifiedAt: null }))?.purpose, "LOGIN");
+});
+
+test("kanal değiştirilince açık challenge yeniden kullanılmaz; yeni kanala yeni kod", async () => {
+  const s = setup();
+  await runLogin(loginDeps(s, true), user(), "dogru");
+  const out = await runLogin(loginDeps(s, true), user({ twoFactorChannel: "EMAIL" }), "dogru");
+  assert.ok(out.kind === "mfa" && !out.reused && out.issued.channel === "EMAIL");
+  assert.equal(s.sent.length, 2);
+});
+
+test("kayıt iki adımlı: telefon doğrulanınca token yok (e-posta adımı), e-posta doğrulanınca tamam", async () => {
+  const s = setup();
+  const acct = { email: EMAIL as string | null, emailVerifiedAt: null as Date | null, phoneVerifiedAt: null as Date | null };
+  const apply = (c: { purpose: ChallengePurpose; destination: string }) => Object.assign(acct, patchFor(c, T0));
+  const phoneStep = await issue(s.deps, "REGISTER", "SMS", PHONE);
+  const v1 = await verifyChallenge(s.deps, { challengeId: phoneStep.challengeId, code: s.lastCode() });
+  assert.ok(v1.ok);
+  apply(v1.challenge);
+  assert.ok(acct.phoneVerifiedAt);
+  assert.equal(needsEmailStep(acct), true); // token verilmez, ikinci challenge açılır
+  const emailStep = await issue(s.deps, "REGISTER_EMAIL", "EMAIL", EMAIL);
+  const v2 = await verifyChallenge(s.deps, { challengeId: emailStep.challengeId, code: s.lastCode() });
+  assert.ok(v2.ok);
+  apply(v2.challenge);
+  assert.equal(needsEmailStep(acct), false); // artık token
+});
+
+test("e-posta değiştirme: kod yeni adrese gider, adres yalnızca doğrulanınca değişir", async () => {
+  const s = setup();
+  const acct = { email: "eski@ornek.com" as string | null, emailVerifiedAt: T0 as Date | null };
+  const NEW = "yeni@ornek.com";
+  const c = await issue(s.deps, "ADD_EMAIL", "EMAIL", NEW);
+  assert.equal(s.sent.at(-1)!.to, NEW);
+  assert.equal(acct.email, "eski@ornek.com"); // doğrulanmadan değişmez
+  // yanlış kod: değişmez
+  const bad = await verifyChallenge(s.deps, { challengeId: c.challengeId, code: s.lastCode() === "000000" ? "111111" : "000000" });
+  assert.equal(bad.ok, false);
+  assert.equal(acct.email, "eski@ornek.com");
+  const ok = await verifyChallenge(s.deps, { challengeId: c.challengeId, code: s.lastCode() });
+  assert.ok(ok.ok);
+  Object.assign(acct, patchFor(ok.challenge, T0));
+  assert.equal(acct.email, NEW);
+  assert.ok(acct.emailVerifiedAt);
 });

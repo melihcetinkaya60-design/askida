@@ -85,6 +85,10 @@ model User {
   phoneVerifiedAt DateTime?
   /// Şifreyle girişte SMS ile ikinci adım. DB varsayılanı kapalı (eski hesaplar); yeni kayıtlarda kodda true yapılır.
   twoFactorEnabled Boolean @default(false)
+  /// E-posta kodla doğrulandığı (ya da Apple/Google doğruladığı) an; null = doğrulanmadı.
+  emailVerifiedAt DateTime?
+  /// İki adımlı girişte kodun gönderildiği kanal (e-posta yalnızca doğrulanmışsa seçilebilir).
+  twoFactorChannel AuthChannel @default(SMS)
   badges        UserBadge[]
   authChallenges AuthChallenge[]
   createdAt     DateTime       @default(now())
@@ -257,6 +261,15 @@ enum AuthChallengePurpose {
   LOGIN
   DISABLE_2FA
   ADD_PHONE
+  /// Kayıtta ikinci adım: e-posta kodu.
+  REGISTER_EMAIL
+  /// Yeni (ya da mevcut, doğrulanmamış) e-postayı doğrulatma.
+  ADD_EMAIL
+}
+
+enum AuthChannel {
+  SMS
+  EMAIL
 }
 
 /// SMS ile iki adımlı doğrulama / hesap doğrulama: tek kullanımlık, kullanıcıya ve amaca bağlı.
@@ -265,7 +278,9 @@ model AuthChallenge {
   userId     String
   user       User                     @relation(fields: [userId], references: [id], onDelete: Cascade)
   purpose    AuthChallengePurpose
-  phone      String
+  channel    AuthChannel              @default(SMS)
+  /// Kodun gönderildiği adres: SMS'te E.164 telefon, e-postada e-posta adresi.
+  destination String
   codeHash   String
   expiresAt  DateTime
   attempts   Int                      @default(0)
@@ -274,7 +289,7 @@ model AuthChallenge {
   createdAt  DateTime                 @default(now())
 
   @@index([userId, purpose])
-  @@index([phone, createdAt])
+  @@index([destination, createdAt])
 }
 
 enum NotificationType {

@@ -3,11 +3,11 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { formatTRY, type CertificatePublic, type ReservationItem } from "@askida/shared";
+import { formatTRY, type CertificatePublic, type MfaChallengeResponse, type ReservationItem } from "@askida/shared";
 import { api } from "@/lib/api";
 import { isBusinessRole, useAuth } from "@/lib/auth";
 import { ROLE_LABELS, cardCls } from "@/lib/authUi";
-import { isMfaChallenge, type MfaChallenge, type SecurityInfo } from "@/lib/mfa";
+import { isMfaChallenge, type SecurityInfo } from "@/lib/mfa";
 import { useGoVerify } from "@/lib/useAuthFlow";
 
 type Info = { donations?: { count: number; totalUnits: number }; business?: { name: string; balanceUnits: number; unitPriceKurus: number } };
@@ -19,6 +19,8 @@ export default function HesabimPage() {
   const [sec, setSec] = useState<SecurityInfo | null>(null);
   const [secBusy, setSecBusy] = useState(false);
   const [secMsg, setSecMsg] = useState("");
+  const [emailOpen, setEmailOpen] = useState(false);
+  const [newEmail, setNewEmail] = useState("");
   const [info, setInfo] = useState<Info>({});
   const [failed, setFailed] = useState(false);
   const [certs, setCerts] = useState<CertificatePublic[]>([]);
@@ -77,7 +79,11 @@ export default function HesabimPage() {
     setSecMsg("");
     try {
       const enabled = !sec.twoFactorEnabled;
-      const r = await api<MfaChallenge | { twoFactorEnabled?: boolean }>("/me/2fa", { method: "POST", token, body: JSON.stringify({ enabled }) });
+      const r = await api<SecurityInfo | MfaChallengeResponse>("/me/2fa", {
+        method: "POST",
+        token,
+        body: JSON.stringify(enabled ? { enabled, channel: sec.twoFactorChannel } : { enabled }),
+      });
       if (isMfaChallenge(r)) {
         goVerify(r, "DISABLE_2FA", "/hesabim");
         return;
@@ -86,6 +92,37 @@ export default function HesabimPage() {
     } catch (e) {
       setSecMsg(e instanceof Error ? e.message : "İşlem yapılamadı");
     } finally {
+      setSecBusy(false);
+    }
+  }
+
+  async function setChannel(channel: "SMS" | "EMAIL") {
+    if (!token || !sec || sec.twoFactorChannel === channel) return;
+    setSecBusy(true);
+    setSecMsg("");
+    try {
+      const r = await api<SecurityInfo | MfaChallengeResponse>("/me/2fa", {
+        method: "POST",
+        token,
+        body: JSON.stringify({ enabled: true, channel }),
+      });
+      setSec(isMfaChallenge(r) ? { ...sec, twoFactorChannel: channel } : { ...sec, ...r });
+    } catch (e) {
+      setSecMsg(e instanceof Error ? e.message : "İşlem yapılamadı");
+    } finally {
+      setSecBusy(false);
+    }
+  }
+
+  async function startEmail(path: "/me/email/verify-start" | "/me/email/change", body?: object) {
+    if (!token) return;
+    setSecBusy(true);
+    setSecMsg("");
+    try {
+      const r = await api<MfaChallengeResponse>(path, { method: "POST", token, body: body ? JSON.stringify(body) : undefined });
+      goVerify(r, "ADD_EMAIL", "/hesabim");
+    } catch (e) {
+      setSecMsg(e instanceof Error ? e.message : "İşlem yapılamadı");
       setSecBusy(false);
     }
   }
@@ -150,24 +187,83 @@ export default function HesabimPage() {
                 )}
               </dd>
             </div>
+            <div className="flex items-center justify-between gap-4">
+              <dt className="text-ink/60">E-posta</dt>
+              <dd className="text-right font-medium">
+                {sec.email ?? "Eklenmemiş"}
+                {sec.email && (
+                  <span className={`ml-2 rounded-full px-2 py-0.5 text-xs font-semibold ${sec.emailVerified ? "bg-green-100 text-green-800" : "bg-yellow-100 text-yellow-800"}`}>
+                    {sec.emailVerified ? "Doğrulandı" : "Doğrulanmadı"}
+                  </span>
+                )}
+              </dd>
+            </div>
           </dl>
+          <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
+            {sec.email && !sec.emailVerified && (
+              <button type="button" disabled={secBusy} onClick={() => startEmail("/me/email/verify-start")} className="text-sm font-semibold text-brand-dark hover:underline disabled:opacity-50">
+                E-postanı doğrula
+              </button>
+            )}
+            <button type="button" onClick={() => { setEmailOpen((o) => !o); setNewEmail(""); setSecMsg(""); }} className="text-sm font-semibold text-brand-dark hover:underline">
+              {emailOpen ? "Vazgeç" : "E-postayı değiştir"}
+            </button>
+          </div>
+          {emailOpen && (
+            <form
+              className="mt-2 flex gap-2"
+              onSubmit={(e) => { e.preventDefault(); void startEmail("/me/email/change", { email: newEmail.trim() }); }}
+            >
+              <input
+                type="email"
+                required
+                autoComplete="email"
+                aria-label="Yeni e-posta adresi"
+                placeholder="yeni@ornek.com"
+                value={newEmail}
+                onChange={(e) => setNewEmail(e.target.value)}
+                className="min-w-0 flex-1 rounded-lg border border-ink/20 px-3 py-2 text-sm"
+              />
+              <button type="submit" disabled={secBusy || !newEmail.trim()} className="rounded-full bg-ink px-4 py-2 text-sm font-semibold text-white hover:bg-brand disabled:opacity-60">
+                Kod gönder
+              </button>
+            </form>
+          )}
           <div className="mt-3 flex items-center justify-between gap-4">
             <div>
               <p className="text-sm font-medium">İki adımlı doğrulama</p>
-              <p className="text-xs text-ink/60">Girişte şifreden sonra SMS kodu istenir.</p>
+              <p className="text-xs text-ink/60">Girişte şifreden sonra {sec.twoFactorChannel === "EMAIL" ? "e-posta" : "SMS"} kodu istenir.</p>
             </div>
             <button
               type="button"
               role="switch"
               aria-checked={sec.twoFactorEnabled}
               aria-label="İki adımlı doğrulama"
-              disabled={secBusy || (!sec.twoFactorEnabled && !sec.phoneVerified)}
+              disabled={secBusy || (!sec.twoFactorEnabled && !sec.phoneVerified && !sec.emailVerified)}
               onClick={toggle2fa}
               className={`relative h-7 w-12 shrink-0 rounded-full transition-colors disabled:opacity-50 ${sec.twoFactorEnabled ? "bg-brand" : "bg-ink/20"}`}
             >
               <span className={`absolute top-0.5 h-6 w-6 rounded-full bg-white shadow transition-all ${sec.twoFactorEnabled ? "left-[22px]" : "left-0.5"}`} />
             </button>
           </div>
+          {sec.emailVerified && (
+            <div className="mt-3 text-sm" role="radiogroup" aria-label="Kodu nasıl alırsın">
+              <span className="text-ink/60">Kodu al:</span>
+              {(["SMS", "EMAIL"] as const).map((c) => (
+                <button
+                  key={c}
+                  type="button"
+                  role="radio"
+                  aria-checked={sec.twoFactorChannel === c}
+                  disabled={secBusy || (c === "SMS" && !sec.phoneVerified)}
+                  onClick={() => setChannel(c)}
+                  className={`ml-2 rounded-full px-3 py-1 text-xs font-semibold disabled:opacity-50 ${sec.twoFactorChannel === c ? "bg-brand text-white" : "bg-ink/10 hover:bg-ink/20"}`}
+                >
+                  {c === "SMS" ? "SMS ile" : "E-posta ile"}
+                </button>
+              ))}
+            </div>
+          )}
           {!sec.phoneVerified && !sec.twoFactorEnabled && <p className="mt-2 text-xs text-ink/60">Açmak için önce telefonunu doğrulamalısın.</p>}
           {secMsg && <p role="alert" className="mt-2 text-sm text-red-600">{secMsg}</p>}
         </div>

@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import type { AuthResponse } from "@askida/shared";
 import { useAuth } from "@/lib/auth";
 import { homeFor, safeNext } from "@/lib/authUi";
-import { storePending, type MfaChallenge, type MfaPurpose } from "@/lib/mfa";
+import { storePending, type MfaChallenge, type MfaChallengeResponse, type MfaPurpose } from "@/lib/mfa";
 
 /** ?next= değerini mount sonrası okur (useSearchParams'ın Suspense zorunluluğundan kaçınmak için). */
 export function useNextParam(): string | null {
@@ -37,8 +37,10 @@ export const withNext = (path: string, next: string | null) => (next ? `${path}?
 export function useGoVerify() {
   const router = useRouter();
   return useCallback(
-    (c: MfaChallenge, purpose: MfaPurpose, returnTo?: string) => {
-      storePending({ challengeId: c.challengeId, phoneMasked: c.phoneMasked, expiresIn: c.expiresIn, devCode: c.devCode, purpose, returnTo });
+    (c: MfaChallenge | MfaChallengeResponse, purpose: MfaPurpose, returnTo?: string) => {
+      const { mfaRequired: _drop, ...challenge } = c as MfaChallengeResponse;
+      void _drop;
+      storePending({ ...challenge, purpose, returnTo });
       const next = new URLSearchParams(window.location.search).get("next");
       router.push(withNext("/giris/dogrula", safeNext(next)));
     },

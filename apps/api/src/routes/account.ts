@@ -1,5 +1,5 @@
 import type { FastifyInstance } from "fastify";
-import { changePasswordSchema, setTwoFactorSchema, updateMeSchema, type LoginMethods, type SecurityInfo } from "@askida/shared";
+import { changePasswordSchema, emailChangeSchema, setTwoFactorSchema, updateMeSchema, type LoginMethods, type SecurityInfo } from "@askida/shared";
 import { prisma } from "../db.js";
 import { hashPassword, verifyPassword } from "../lib/password.js";
 import { createRateLimiter } from "../lib/memory.js";
@@ -8,7 +8,8 @@ import { now } from "../lib/clock.js";
 import { issueChallenge } from "../lib/challenge.js";
 import { challengeDeps } from "../lib/challenge-store.js";
 import { maskPhone } from "../lib/sms-code.js";
-import { challengeBody, toAuthUser } from "./auth.js";
+import { maskDestination, maskEmail } from "../lib/channel.js";
+import { challengeBody, purgePending, toAuthUser, verifiedDestination } from "./auth.js";
 
 // Şifre denemesi: kullanıcı başına 15 dakikada 5 (bellek içi).
 const passwordLimiter = createRateLimiter(5, 15 * 60 * 1000);
@@ -49,49 +50,95 @@ export async function accountRoutes(app: FastifyInstance) {
     return reply.code(204).send();
   });
 
-  // İki adımlı doğrulama (SMS) durumu; telefon maskeli döner.
+  type SecUser = { phone: string | null; phoneVerifiedAt: Date | null; email: string | null; emailVerifiedAt: Date | null; twoFactorEnabled: boolean; twoFactorChannel: "SMS" | "EMAIL" };
+  const securityInfo = (u: SecUser, over: Partial<Pick<SecUser, "twoFactorEnabled" | "twoFactorChannel">> = {}): SecurityInfo => ({
+    phone: u.phone ? maskPhone(u.phone) : null,
+    phoneVerified: !!u.phoneVerifiedAt,
+    twoFactorEnabled: over.twoFactorEnabled ?? u.twoFactorEnabled,
+    email: u.email ? maskEmail(u.email) : null,
+    emailVerified: !!u.emailVerifiedAt,
+    twoFactorChannel: over.twoFactorChannel ?? u.twoFactorChannel,
+  });
+
+  // İki adımlı doğrulama durumu; telefon ve e-posta maskeli döner.
   app.get("/me/security", { preHandler: app.authenticate }, async (req, reply) => {
     const u = await prisma.user.findUnique({
       where: { id: req.user.sub },
-      select: { phone: true, phoneVerifiedAt: true, twoFactorEnabled: true },
+      select: { phone: true, phoneVerifiedAt: true, email: true, emailVerifiedAt: true, twoFactorEnabled: true, twoFactorChannel: true },
     });
     if (!u) return reply.code(404).send({ error: "Kullanıcı bulunamadı" });
-    const res: SecurityInfo = {
-      phone: u.phone ? maskPhone(u.phone) : null,
-      phoneVerified: !!u.phoneVerifiedAt,
-      twoFactorEnabled: u.twoFactorEnabled,
-    };
-    return res;
+    return securityInfo(u);
   });
 
-  // Açmak için telefon doğrulanmış olmalı; kapatmak SMS kodu ister (yanıttaki challengeId → POST /auth/verify).
+  // `channel`: kodun geleceği kanal (e-posta doğrulanmış olmalı). `enabled`: açmak için telefon doğrulanmış olmalı;
+  // kapatmak kod ister (yanıttaki challengeId → POST /auth/verify; kod seçili kanala gider).
   app.post("/me/2fa", { preHandler: app.authenticate }, async (req, reply) => {
     const body = setTwoFactorSchema.safeParse(req.body);
     if (!body.success) return reply.code(400).send({ error: "Geçersiz bilgi" });
-    const u = await prisma.user.findUnique({ where: { id: req.user.sub } });
+    let u = await prisma.user.findUnique({ where: { id: req.user.sub } });
     if (!u) return reply.code(404).send({ error: "Kullanıcı bulunamadı" });
-    const info = (twoFactorEnabled: boolean): SecurityInfo => ({
-      phone: u.phone ? maskPhone(u.phone) : null,
-      phoneVerified: !!u.phoneVerifiedAt,
-      twoFactorEnabled,
-    });
 
-    if (body.data.enabled) {
+    const { channel, enabled } = body.data;
+    if (channel && channel !== u.twoFactorChannel) {
+      if (!(await verifiedDestination(u.id, channel))) {
+        return reply.code(409).send({
+          error: channel === "EMAIL" ? "Kodu e-postayla almak için önce e-postanızı doğrulamalısınız" : "Kodu SMS ile almak için önce telefon numaranızı doğrulamalısınız",
+        });
+      }
+      u = await prisma.user.update({ where: { id: u.id }, data: { twoFactorChannel: channel } });
+    }
+    if (enabled === undefined) return securityInfo(u);
+
+    if (enabled) {
       if (!u.phone || !u.phoneVerifiedAt) {
         return reply.code(409).send({ error: "İki adımlı doğrulama için önce telefon numaranızı doğrulamalısınız" });
       }
-      if (!u.twoFactorEnabled) await prisma.user.update({ where: { id: u.id }, data: { twoFactorEnabled: true } });
-      return info(true);
+      if (!u.twoFactorEnabled) u = await prisma.user.update({ where: { id: u.id }, data: { twoFactorEnabled: true } });
+      return securityInfo(u);
     }
-    if (!u.twoFactorEnabled) return info(false);
-    // Doğrulanmış telefon yoksa SMS gönderilemez; doğrudan kapat.
-    if (!u.phone || !u.phoneVerifiedAt) {
-      await prisma.user.update({ where: { id: u.id }, data: { twoFactorEnabled: false } });
-      return info(false);
+    if (!u.twoFactorEnabled) return securityInfo(u);
+    // Seçili kanalın doğrulanmış adresine kod gider; hiçbiri yoksa doğrudan kapat.
+    const wantEmail = u.twoFactorChannel === "EMAIL";
+    const emailDest = await verifiedDestination(u.id, "EMAIL");
+    const phoneDest = await verifiedDestination(u.id, "SMS");
+    const target = wantEmail && emailDest ? { channel: "EMAIL" as const, destination: emailDest } : phoneDest ? { channel: "SMS" as const, destination: phoneDest } : null;
+    if (!target) {
+      u = await prisma.user.update({ where: { id: u.id }, data: { twoFactorEnabled: false } });
+      return securityInfo(u);
     }
-    const issued = await issueChallenge(challengeDeps, { userId: u.id, purpose: "DISABLE_2FA", phone: u.phone });
+    const issued = await issueChallenge(challengeDeps, { userId: u.id, purpose: "DISABLE_2FA", ...target });
     if (!issued.ok) return reply.code(issued.status).send({ error: issued.error });
-    req.log.info({ userId: u.id, phone: maskPhone(u.phone) }, "2FA kapatma kodu gönderildi");
+    req.log.info({ userId: u.id, channel: target.channel, to: maskDestination(target.channel, target.destination) }, "2FA kapatma kodu gönderildi");
+    return challengeBody(issued);
+  });
+
+  // Mevcut ama doğrulanmamış e-postayı doğrulat (eski hesaplar; Ayarlar → Güvenlik → "E-postanı doğrula").
+  app.post("/me/email/verify-start", { preHandler: app.authenticate }, async (req, reply) => {
+    const u = await prisma.user.findUnique({ where: { id: req.user.sub }, select: { id: true, email: true, emailVerifiedAt: true } });
+    if (!u) return reply.code(404).send({ error: "Kullanıcı bulunamadı" });
+    if (!u.email) return reply.code(409).send({ error: "Hesabınızda e-posta yok; önce bir e-posta ekleyin" });
+    if (u.emailVerifiedAt) return reply.code(409).send({ error: "E-postanız zaten doğrulanmış" });
+    const issued = await issueChallenge(challengeDeps, { userId: u.id, purpose: "ADD_EMAIL", channel: "EMAIL", destination: u.email });
+    if (!issued.ok) return reply.code(issued.status).send({ error: issued.error });
+    req.log.info({ userId: u.id, to: maskEmail(u.email) }, "e-posta doğrulama kodu gönderildi");
+    return challengeBody(issued);
+  });
+
+  // E-posta değiştir / ekle: kod YENİ adrese gider; adres yalnızca doğrulanınca (POST /auth/verify) değişir.
+  app.post("/me/email/change", { preHandler: app.authenticate }, async (req, reply) => {
+    const body = emailChangeSchema.safeParse(req.body);
+    if (!body.success) return reply.code(400).send({ error: body.error.issues[0]?.message ?? "Geçersiz bilgi" });
+    const u = await prisma.user.findUnique({ where: { id: req.user.sub }, select: { id: true, email: true, emailVerifiedAt: true } });
+    if (!u) return reply.code(404).send({ error: "Kullanıcı bulunamadı" });
+    const email = body.data.email;
+    if (u.email === email && u.emailVerifiedAt) return reply.code(409).send({ error: "Bu e-posta zaten hesabınızda doğrulanmış" });
+    const other = await prisma.user.findUnique({ where: { email } });
+    if (other && other.id !== u.id && !(await purgePending(other))) {
+      return reply.code(409).send({ error: "Bu e-posta başka bir hesapta kayıtlı" });
+    }
+    const issued = await issueChallenge(challengeDeps, { userId: u.id, purpose: "ADD_EMAIL", channel: "EMAIL", destination: email });
+    if (!issued.ok) return reply.code(issued.status).send({ error: issued.error });
+    req.log.info({ userId: u.id, to: maskEmail(email) }, "e-posta değişikliği kodu gönderildi");
     return challengeBody(issued);
   });
 
