@@ -97,3 +97,15 @@ Telefon bağlanamazsa güvenlik duvarı (ufw) 4000 ve 8081 portlarını engelliy
 ```bash
 sudo ufw allow 4000,8081/tcp
 ```
+
+**Tünel ile çalıştırma (her ağda, ör. mobil veri):** `@expo/ngrok` devDependency olarak kurulu.
+
+```bash
+cd apps/mobile && npx expo start --tunnel --port 8081
+```
+
+`apps/mobile/.env` içinde `EXPO_PUBLIC_API_URL=auto` olmalı: uygulama API adresini yüklendiği Metro adresinden türetir
+(`https://<...>.on.expo.app/api`). Metro (`metro.config.js`, yalnızca geliştirmede) `/api/*` isteklerini yerel API'ye
+(127.0.0.1:4000, `/api` öneki silinerek) aktarır; yüklenen fotoğraflar da aynı yoldan gelir. Tünel adresi Expo hesabına
+göre sabittir (`exp://c-<kullanıcı>-<kod>.on.expo.app`), Expo Go'da bir kez açmak yeter. Gizlilik: tüm trafik
+(API istekleri dahil) Expo'nun tünel servisinden geçer; yalnızca geliştirme içindir, gerçek kullanıcı verisiyle kullanmayın.

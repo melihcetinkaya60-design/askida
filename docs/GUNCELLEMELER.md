@@ -4,6 +4,11 @@ Projede yapılan her değişiklik en yeni üstte olacak şekilde buraya yazılı
 
 ## 3 Aralık 2026
 
+### 10:20 · Expo tüneli: uygulama her ağda çalışıyor
+- Expo artık tünel modunda (`@expo/ngrok`); telefon bilgisayara internet üzerinden ulaşıyor, aynı Wi-Fi gerekmiyor. Adres: `exp://c-melihcetinkaya-fyoj0d-mx77re0xkmfuzn62.on.expo.app` (QR: `docs/ios/expo-go-tunel-qr.png`).
+- API de aynı tünelden geçiyor: Metro'ya yalnızca geliştirmede çalışan `/api/*` yönlendirmesi eklendi; uygulama API adresini yüklendiği sunucudan kendisi buluyor (`EXPO_PUBLIC_API_URL=auto`).
+- Not: tünel açıkken geliştirme API'si (demo girişleri dahil) bu adresi bilen herkese açık; yalnızca yerel demo verisi var. README'de "Tünel ile çalıştırma".
+
 ### 10:10 · Ana sayfa başlangıç paneline dönüştü
 - İşletme kartları ana sayfadan kaldırıldı; yeni **"Yakınımdaki askılar"** ekranına taşındı (filtreler, liste/harita, pin seçimi, ihtiyaç sahibi davranışları aynen).
 - Ana sayfa: selamlama ve etki satırı, "Yakınımdaki askılar" özet kartı (nokta, şu an açık, son saat, askı sayıları) ve "Askıları gör →", kategori kutucukları (Yemek, Fırın, Giyim, Son saat indirimli, Şu an açık, Harita — her biri listeyi o filtreyle açar), role göre kısayollar (QR okut, Bağışlarım, İşletme modu, Yönetim).

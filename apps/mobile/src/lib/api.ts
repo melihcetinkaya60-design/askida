@@ -1,3 +1,4 @@
+import Constants from 'expo-constants';
 import type { Category, DemoClock, DemoLoginResponse, DemoRoleKey, DemoRolesResponse } from '@askida/shared';
 
 import type {
@@ -11,13 +12,26 @@ import type {
 } from '@/lib/types-demo';
 
 /**
- * Telefonda test ederken "localhost" telefonun kendisidir; bilgisayarın yerel IP'sini verin:
- *   apps/mobile/.env  →  EXPO_PUBLIC_API_URL=http://192.168.1.x:4000
+ * API adresi. Seçenekler (apps/mobile/.env → EXPO_PUBLIC_API_URL):
+ *   - http://192.168.1.x:4000  →  aynı Wi-Fi ağında doğrudan bağlantı
+ *   - auto (ya da boş)          →  uygulamanın yüklendiği Metro adresinden türetilir: `<metro>/api` (tünel sunucusu *.exp.direct / *.on.expo.app ise https).
+ *     Metro, `/api/*` isteklerini yerel API'ye aktarır; `expo start --tunnel` ile her ağda çalışır.
  */
-export const API_URL = process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:4000';
+function resolveApiUrl(): string {
+  const env = process.env.EXPO_PUBLIC_API_URL;
+  if (env && env !== 'auto') return env;
+  const hostUri = Constants.expoConfig?.hostUri;
+  if (hostUri) {
+    const scheme = /\.(exp\.direct|on\.expo\.app)$/.test(hostUri.split(':')[0]) ? 'https' : 'http';
+    return `${scheme}://${hostUri}/api`;
+  }
+  return 'http://localhost:4000';
+}
 
-/** Web sitesi adresi (sertifika gibi sayfalar için). Verilmezse API adresinde 4000 → 3000. */
-export const WEB_URL = process.env.EXPO_PUBLIC_WEB_URL ?? API_URL.replace(':4000', ':3000');
+export const API_URL = resolveApiUrl();
+
+/** Web sitesi adresi (sertifika gibi sayfalar için). Verilmezse API/Metro adresinde 4000|8081 → 3000 (tünelde web yoktur). */
+export const WEB_URL = process.env.EXPO_PUBLIC_WEB_URL ?? API_URL.replace(/\/api$/, '').replace(/:(4000|8081)$/, ':3000');
 
 export class ApiError extends Error {
   constructor(message: string, readonly status: number, readonly data?: unknown) {
